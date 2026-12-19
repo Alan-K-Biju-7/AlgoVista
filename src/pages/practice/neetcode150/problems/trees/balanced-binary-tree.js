@@ -25,21 +25,38 @@ export default {
   ],
   pattern_explanation:
     'A bottom-up DFS avoids recomputing heights by returning both subtree height and whether that subtree is balanced.',
-  solution: `function solve(values) {
-  function dfs(index) {
-    if (index >= values.length || values[index] == null) return [true, 0];
-
-    const [leftBalanced, leftHeight] = dfs(index * 2 + 1);
-    const [rightBalanced, rightHeight] = dfs(index * 2 + 2);
-
-    const balanced =
-      leftBalanced &&
-      rightBalanced &&
-      Math.abs(leftHeight - rightHeight) <= 1;
-
-    return [balanced, 1 + Math.max(leftHeight, rightHeight)];
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
+    }
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
   }
+  return root;
+}
 
-  return dfs(0)[0];
+function solve(values) {
+  // Height of a balanced subtree, or -1 as soon as any subtree is unbalanced.
+  function height(node) {
+    if (!node) return 0;
+    const left = height(node.left);
+    if (left < 0) return -1;
+    const right = height(node.right);
+    if (right < 0 || Math.abs(left - right) > 1) return -1;
+    return 1 + Math.max(left, right);
+  }
+  return height(buildTree(values)) >= 0;
 }`,
 };

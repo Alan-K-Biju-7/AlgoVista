@@ -25,20 +25,38 @@ export default {
   ],
   pattern_explanation:
     'A single DFS can compute subtree heights and update the best diameter at each node using left height plus right height.',
-  solution: `function solve(values) {
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
+    }
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
+  }
+  return root;
+}
+
+function solve(values) {
   let best = 0;
-
-  function height(index) {
-    if (index >= values.length || values[index] == null) return 0;
-
-    const left = height(index * 2 + 1);
-    const right = height(index * 2 + 2);
-
+  function height(node) {
+    if (!node) return 0;
+    const left = height(node.left);
+    const right = height(node.right);
     best = Math.max(best, left + right);
     return 1 + Math.max(left, right);
   }
-
-  height(0);
+  height(buildTree(values));
   return best;
 }`,
 };

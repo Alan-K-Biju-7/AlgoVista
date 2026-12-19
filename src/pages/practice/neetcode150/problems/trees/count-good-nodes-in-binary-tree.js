@@ -25,22 +25,35 @@ export default {
   ],
   pattern_explanation:
     'This is a path-state DFS: each recursive call carries the best value seen so far and uses it to classify the current node.',
-  solution: `function solve(values) {
-  function dfs(index, maxSoFar) {
-    if (index >= values.length || values[index] == null) return 0;
-
-    const val = values[index];
-    const nextMax = Math.max(maxSoFar, val);
-    const isGood = val >= maxSoFar ? 1 : 0;
-
-    return (
-      isGood +
-      dfs(index * 2 + 1, nextMax) +
-      dfs(index * 2 + 2, nextMax)
-    );
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
+    }
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
   }
+  return root;
+}
 
-  if (!values.length || values[0] == null) return 0;
-  return dfs(0, values[0]);
+function solve(values) {
+  function dfs(node, maxSoFar) {
+    if (!node) return 0;
+    const good = node.val >= maxSoFar ? 1 : 0;
+    const nextMax = Math.max(maxSoFar, node.val);
+    return good + dfs(node.left, nextMax) + dfs(node.right, nextMax);
+  }
+  return dfs(buildTree(values), -Infinity);
 }`,
 };

@@ -79,13 +79,31 @@ function productionSecurityHeaders(isProduction = false) {
 function practiceRunnerSecurityHeaders(isProduction = false) {
   if (!isProduction) return {};
   return {
-    // The worker needs string compilation to evaluate a learner's function,
-    // but it must not load scripts, open network connections, create nested
-    // workers, or inherit access to the application document.
+    // The worker needs string compilation to evaluate a learner's function
+    // and loads the shared judge from this origin, but it must not open
+    // network connections, create nested workers, or reach the document.
     'Content-Security-Policy': [
       "default-src 'none'",
-      "script-src 'unsafe-eval'",
+      "script-src 'self' 'unsafe-eval'",
       "connect-src 'none'",
+      "worker-src 'none'",
+      "object-src 'none'",
+      "base-uri 'none'",
+    ].join('; '),
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Cache-Control': 'no-cache',
+  };
+}
+
+// The Python worker loads Pyodide (JavaScript + WebAssembly + the standard
+// library) from this origin only.
+function pythonRunnerSecurityHeaders(isProduction = false) {
+  if (!isProduction) return {};
+  return {
+    'Content-Security-Policy': [
+      "default-src 'none'",
+      "script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'",
+      "connect-src 'self'",
       "worker-src 'none'",
       "object-src 'none'",
       "base-uri 'none'",
@@ -242,6 +260,7 @@ module.exports = {
   parseCookies,
   parseAllowedOrigins,
   practiceRunnerSecurityHeaders,
+  pythonRunnerSecurityHeaders,
   productionSecurityHeaders,
   sessionCookieName,
 };

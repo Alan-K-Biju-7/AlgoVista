@@ -89,13 +89,23 @@ test('production security headers include transport and browser protections', ()
   assert.match(headers['Strict-Transport-Security'], /max-age=/);
 });
 
-test('practice runner policy permits evaluation but denies scripts and network access', () => {
+test('practice runner policy permits evaluation but denies other origins and network access', () => {
   const headers = practiceRunnerSecurityHeaders(true);
-  assert.match(headers['Content-Security-Policy'], /script-src 'unsafe-eval'/);
+  // 'self' lets the worker load the shared judge (public/judgeCore.js) before
+  // learner code runs; importScripts is sealed before any learner code runs.
+  assert.match(headers['Content-Security-Policy'], /script-src 'self' 'unsafe-eval'(;|$)/);
   assert.match(headers['Content-Security-Policy'], /connect-src 'none'/);
-  assert.doesNotMatch(headers['Content-Security-Policy'], /script-src[^;]*'self'/);
+  assert.match(headers['Content-Security-Policy'], /worker-src 'none'/);
   assert.equal(headers['Cross-Origin-Resource-Policy'], 'same-origin');
   assert.deepEqual(practiceRunnerSecurityHeaders(false), {});
+});
+
+test('python runner policy allows WebAssembly and same-origin loading only', () => {
+  const { pythonRunnerSecurityHeaders } = require('./security');
+  const policy = pythonRunnerSecurityHeaders(true)['Content-Security-Policy'];
+  assert.match(policy, /script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'/);
+  assert.match(policy, /connect-src 'self'(;|$)/);
+  assert.match(policy, /worker-src 'none'/);
 });
 
 test('client address ignores spoofable left-most forwarded entries', () => {

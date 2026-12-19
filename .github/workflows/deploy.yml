@@ -36,6 +36,9 @@ jobs:
       - name: Run unit and server tests
         run: npm run test:ci
 
+      - name: Check Python reference solutions
+        run: npm run judge:verify-python
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox
 

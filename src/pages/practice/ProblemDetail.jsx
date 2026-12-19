@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import HintSystem from './HintSystem';
 import TestResults from './TestResults';
 import { runTestsAsync } from './testRunner';
+import { runPythonTestsAsync, warmUpPython } from './pythonRunner';
+import { buildSubmissionCases, judgeOptions, loadJudgeSuite, visibleCases } from './judge/judgeSuite';
 import TracerPanel from './tracer/TracerPanel';
 import { useTracerSteps } from './tracer/useTracerSteps';
 import { TRACER_CONFIGS } from './tracer/configs/index';
@@ -18,6 +20,17 @@ import { createAuthRequiredError, useOptionalAuth } from '../../context/AuthCont
 import AuthRequired from '../../components/AuthRequired';
 
 const CodeEditor = lazy(() => import('./CodeEditor'));
+
+const PYTHON_SPEED_FACTOR = 25;
+
+function describeSuite(suite) {
+  const parts = [`${suite.visible.length} visible tests here`, `${suite.hidden.length} hidden tests on Submit`];
+  if (suite.performance) parts.push('one large speed test');
+  const order = suite.compare === 'unordered' || suite.compare === 'unorderedNested'
+    ? ' Any order of results is accepted.'
+    : suite.compare?.validator ? ' Any valid answer is accepted.' : '';
+  return `${parts.join(', ')}.${order}`;
+}
 
 function EditorModuleLoading({ height = 360 }) {
   return (
@@ -582,6 +595,8 @@ function EditorWorkspace({
   onExplainFailure,
   tutorRequiresAuth,
   accountScope,
+  testCases = problem.testCases || [],
+  judgeSummary = '',
 }) {
   const [consoleTab, setConsoleTab] = useState(results ? 'result' : 'testcase');
   const [fullscreen, setFullscreen] = useState(false);
@@ -595,7 +610,7 @@ function EditorWorkspace({
   const consoleId = `${editorId}-console`;
   const currentLanguage = getLanguage(language);
   const consoleTabs = [
-    ['testcase', `Testcases ${problem.testCases?.length || 0}`],
+    ['testcase', `Testcases ${testCases.length}`],
     ['custom', 'Custom case'],
     ['result', results ? `Result ${results.filter((result) => result.passed).length}/${results.length}` : 'Result'],
   ];
@@ -733,7 +748,7 @@ function EditorWorkspace({
         <div><button type="button" onClick={() => setFontSize((value) => Math.max(11, value - 1))} aria-label="Decrease editor font size">A−</button><span>{fontSize}px</span><button type="button" onClick={() => setFontSize((value) => Math.min(20, value + 1))} aria-label="Increase editor font size">A+</button></div>
         <div><button type="button" onClick={onResetCode}>Reset code</button><button ref={fullscreenToggleRef} type="button" aria-expanded={fullscreen} aria-controls={workspaceId} onClick={() => setFullscreen((value) => !value)}>{fullscreen ? 'Exit focus' : 'Expand editor'}</button></div>
       </div>
-      {!currentLanguage.runnable && <div className="language-notice"><b>{currentLanguage.label} editing mode</b><span>A language-specific starter and independent draft are ready. Secure execution still requires an isolated judge service; switch to JavaScript to run tests today.</span></div>}
+      {!currentLanguage.runnable && <div className="language-notice"><b>{currentLanguage.label} editing mode</b><span>A language-specific starter and independent draft are ready. Running this language needs a server-side judge that is not connected yet. Switch to JavaScript or Python to run and submit.</span></div>}
       <Suspense fallback={<EditorModuleLoading height={470} />}>
         <CodeEditor
           value={code}
@@ -838,7 +853,7 @@ function EditorWorkspace({
           aria-labelledby={`${consoleId}-tab-${consoleTab}`}
           tabIndex={0}
         >
-          {consoleTab === 'testcase' && <div className="builtin-testcases">{(problem.testCases || []).map((testCase, index) => <article key={index}><b>Case {index + 1}</b><div><span>Input</span><code>{JSON.stringify(testCase.input)}</code></div><div><span>Expected</span><code>{JSON.stringify(testCase.expected)}</code></div></article>)}</div>}
+          {consoleTab === 'testcase' && <div className="builtin-testcases">{judgeSummary && <p className="builtin-testcases__note">{judgeSummary}</p>}{testCases.map((testCase, index) => <article key={index}><b>Case {index + 1}</b><div><span>Input</span><code>{JSON.stringify(testCase.input)}</code></div><div><span>Expected</span><code>{JSON.stringify(testCase.expected)}</code></div></article>)}</div>}
           {consoleTab === 'custom' && (
             <CustomTestcasePanel
               key={`${problem.id}:${accountScope || 'guest'}`}
@@ -889,10 +904,12 @@ export default function ProblemDetail({
   const [code, setCode] = useState(() => {
     const preferred = readLocalString(PREFERRED_LANGUAGE_KEY, 'javascript');
     return practiceMode === 'review'
-      ? buildStarterCode(problem.solution, preferred)
-      : readLocalString(draftKey(problem.id, preferred, 'main', accountScope), buildStarterCode(problem.solution, preferred));
+      ? buildStarterCode(problem.solution, preferred, problem.testCases?.[0])
+      : readLocalString(draftKey(problem.id, preferred, 'main', accountScope), buildStarterCode(problem.solution, preferred, problem.testCases?.[0]));
   });
   const [results, setResults] = useState(null);
+  const [judgeSuite, setJudgeSuite] = useState(null);
+  const [pythonSolution, setPythonSolution] = useState('');
   const [tab, setTab] = useState(practiceMode === 'learn' ? 'story' : 'editor');
   const [traceErrors, setTraceErrors] = useState([]);
   const [traceWarnings, setTraceWarnings] = useState([]);
@@ -936,10 +953,10 @@ export default function ProblemDetail({
   useEffect(() => {
     if (loadedAccountScope === accountScope) return;
     const nextCode = practiceMode === 'review'
-      ? buildStarterCode(problem.solution, language)
+      ? buildStarterCode(problem.solution, language, problem.testCases?.[0])
       : readLocalString(
           draftKey(problem.id, language, 'main', accountScope),
-          buildStarterCode(problem.solution, language)
+          buildStarterCode(problem.solution, language, problem.testCases?.[0])
         );
     setCode(nextCode);
     setSubmissions(readLocalJson(submissionsKey(problem.id, accountScope), []));
@@ -1001,17 +1018,17 @@ export default function ProblemDetail({
     }
     setLanguage(nextLanguage);
     setCode(practiceMode === 'review'
-      ? buildStarterCode(problem.solution, nextLanguage)
+      ? buildStarterCode(problem.solution, nextLanguage, problem.testCases?.[0])
       : readLocalString(
           draftKey(problem.id, nextLanguage, 'main', accountScope),
-          buildStarterCode(problem.solution, nextLanguage)
+          buildStarterCode(problem.solution, nextLanguage, problem.testCases?.[0])
         ));
     setResults(null);
   };
 
   const resetCode = () => {
     if (typeof window !== 'undefined' && !window.confirm('Reset this language draft to the starter template?')) return;
-    setCode(buildStarterCode(problem.solution, language));
+    setCode(buildStarterCode(problem.solution, language, problem.testCases?.[0]));
     setResults(null);
   };
 
@@ -1067,10 +1084,66 @@ export default function ProblemDetail({
     setTab('trace');
   };
 
+  useEffect(() => {
+    if (language === 'python') warmUpPython();
+  }, [language]);
+
+  useEffect(() => {
+    if (language !== 'python' || tab !== 'solution') return undefined;
+    let active = true;
+    import('./neetcode150/python/index').then(({ PYTHON_SOLUTIONS }) => {
+      if (active) setPythonSolution(PYTHON_SOLUTIONS[problem.id] || 'A Python solution for this problem is not available yet.');
+    });
+    return () => { active = false; };
+  }, [language, tab, problem.id]);
+
+  useEffect(() => {
+    let active = true;
+    setJudgeSuite(null);
+    loadJudgeSuite(problem.id).then((suite) => { if (active) setJudgeSuite(suite); });
+    return () => { active = false; };
+  }, [problem.id]);
+
+  // Run: the visible tests. Submit: visible + hidden tests + one large speed test.
   const handleRun = async (kind = 'run') => {
     onAttempted(problem.id, { durationSeconds: elapsedSeconds, language });
     setIsExecuting(true);
-    const res = await runTestsAsync(code, problem.testCases || []);
+    const suite = judgeSuite || await loadJudgeSuite(problem.id);
+    const options = judgeOptions(suite);
+    const isSubmit = kind === 'submit';
+    const cases = isSubmit ? await buildSubmissionCases(problem, suite) : visibleCases(problem, suite);
+    const isPython = language === 'python';
+    if (isPython) {
+      // Python in the browser is much slower than JavaScript, so its speed
+      // limit is scaled; the speed test still separates O(n) from O(n²).
+      cases.forEach((c) => { if (c.performance) c.timeLimitMs = Math.min(15_000, c.timeLimitMs * PYTHON_SPEED_FACTOR); });
+    }
+    const perfLimit = cases.find((c) => c.performance)?.timeLimitMs || 0;
+    const timeoutMs = isSubmit ? (isPython ? 15_000 : 5000) + perfLimit : (isPython ? 8000 : 3000);
+    const run = isPython ? runPythonTestsAsync : runTestsAsync;
+    let res = await run(code, cases, { ...options, timeoutMs });
+    // A time-out on the large speed test stops the whole run, so rerun the
+    // smaller tests to report their real results next to "too slow".
+    const timedOut = res[0]?.kind === 'timeout' ? res[0] : null;
+    if (timedOut && cases[timedOut.caseIndex]?.performance) {
+      const smaller = cases.filter((c) => !c.performance);
+      const rest = await run(code, smaller, { ...options, timeoutMs });
+      const speedFailure = {
+        ...timedOut,
+        performance: true,
+        hidden: true,
+        input: '',
+        error: `Stopped after ${timeoutMs} ms on the large speed test (${suite.performance.n.toLocaleString()} items). A faster approach is needed.`,
+      };
+      res = Object.assign([...rest, speedFailure], { runtimeMs: rest.runtimeMs });
+    }
+    res.compare = options.compare;
+    res.submission = isSubmit;
+    res.totals = {
+      visible: cases.filter((c) => !c.hidden).length,
+      hidden: cases.filter((c) => c.hidden && !c.performance).length,
+      performance: cases.some((c) => c.performance),
+    };
     setIsExecuting(false);
     setResults(res);
     saveSubmission(res, kind);
@@ -1085,7 +1158,11 @@ export default function ProblemDetail({
   const handleCustomRun = async (testCase) => {
     onAttempted(problem.id, { durationSeconds: elapsedSeconds, language });
     setIsExecuting(true);
-    const res = await runTestsAsync(code, [testCase]);
+    const suite = judgeSuite || await loadJudgeSuite(problem.id);
+    const options = judgeOptions(suite);
+    const run = language === 'python' ? runPythonTestsAsync : runTestsAsync;
+    const res = await run(code, [testCase], { ...options, timeoutMs: language === 'python' ? 8000 : 3000 });
+    res.compare = options.compare;
     setIsExecuting(false);
     setResults(res);
     setAcceptedSubmission(false);
@@ -1315,6 +1392,8 @@ export default function ProblemDetail({
             isExecuting={isExecuting}
             tutorRequiresAuth={!auth?.isAuthenticated}
             accountScope={accountScope}
+            testCases={visibleCases(problem, judgeSuite)}
+            judgeSummary={judgeSuite ? describeSuite(judgeSuite) : ''}
             onExplainFailure={(diagnostic) => {
               const evidence = diagnostic?.firstMismatch || diagnostic?.error || 'the first failing visible case';
               openTutor('debug', `Help me understand why my code failed at ${evidence}. Start from the evidence and ask me one focused question.`);
@@ -1439,8 +1518,13 @@ export default function ProblemDetail({
                 fontFamily: 'monospace',
               }}
             >
-              {problem.solution || defaultStarterCode}
+              {language === 'python'
+                ? (pythonSolution || 'Loading the Python solution…')
+                : (problem.solution || defaultStarterCode)}
             </pre>
+            <p style={{ margin: '0.6rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+              {language === 'python' ? 'Python 3 reference solution' : 'JavaScript reference solution'} · checked against every visible and hidden test{judgeSuite?.performance ? ' and the speed test' : ''}.
+            </p>
           </div>
           <div
             style={{

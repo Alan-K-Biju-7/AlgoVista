@@ -25,31 +25,37 @@ export default {
   ],
   pattern_explanation:
     'Breadth-first search naturally visits a tree in depth order, and queue length boundaries separate one level from the next.',
-  solution: `function solve(values) {
-  if (!values.length || values[0] == null) return [];
-
-  const out = [];
-  let level = [0];
-
-  while (level.length) {
-    const next = [];
-    const row = [];
-
-    for (const i of level) {
-      if (i >= values.length || values[i] == null) continue;
-      row.push(values[i]);
-
-      const left = i * 2 + 1;
-      const right = i * 2 + 2;
-
-      if (left < values.length && values[left] != null) next.push(left);
-      if (right < values.length && values[right] != null) next.push(right);
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
     }
-
-    if (row.length) out.push(row);
-    level = next;
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
   }
+  return root;
+}
 
+function solve(values) {
+  const root = buildTree(values);
+  if (!root) return [];
+  const out = [];
+  let level = [root];
+  while (level.length) {
+    out.push(level.map((node) => node.val));
+    level = level.flatMap((node) => [node.left, node.right].filter(Boolean));
+  }
   return out;
 }`,
 };

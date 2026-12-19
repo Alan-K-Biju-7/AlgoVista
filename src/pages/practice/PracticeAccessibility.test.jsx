@@ -118,7 +118,7 @@ describe('practice workspace accessibility', () => {
     await screen.findByLabelText(/javascript code editor/i);
 
     const consoleTabs = within(screen.getByRole('tablist', { name: 'Test console' }));
-    const testcaseTab = consoleTabs.getByRole('tab', { name: /Testcases 3/i });
+    const testcaseTab = consoleTabs.getByRole('tab', { name: /Testcases \d+/i });
     const customTab = consoleTabs.getByRole('tab', { name: 'Custom case' });
 
     for (const consoleTab of consoleTabs.getAllByRole('tab')) {

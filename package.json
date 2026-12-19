@@ -9,24 +9,28 @@
     "@monaco-editor/react": "^4.7.0",
     "monaco-editor": "0.56.0",
     "pg": "^8.22.0",
+    "pyodide": "^314.0.8",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-router-dom": "^7.18.8",
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "start": "vite",
-    "start:app": "vite",
+    "start": "node scripts/copy-pyodide.mjs && vite",
+    "start:app": "node scripts/copy-pyodide.mjs && vite",
     "backend": "node server/index.js",
-    "build": "vite build",
-    "build:spa": "vite build && cp build/index.html build/404.html",
+    "build": "node scripts/copy-pyodide.mjs && vite build",
+    "build:spa": "npm run build && cp build/index.html build/404.html",
     "preview": "vite preview",
     "test": "vitest",
     "test:frontend:ci": "vitest run",
     "test:server": "node --test server/*.test.js server/tutor/*.test.js server/storage/*.test.js",
-    "test:ci": "npm run test:frontend:ci && npm run test:server",
+    "test:ci": "npm run test:frontend:ci && npm run test:server && npm run judge:verify",
     "audit:production": "npm audit --omit=dev",
-    "test:e2e": "npm run build && playwright test"
+    "test:e2e": "npm run build && playwright test",
+    "judge:generate": "node scripts/generate-judge-tests.mjs",
+    "judge:verify": "node scripts/generate-judge-tests.mjs --check && node scripts/verify-judge-tests.mjs",
+    "judge:verify-python": "node scripts/verify-python-solutions.mjs"
   },
   "browserslist": {
     "production": [

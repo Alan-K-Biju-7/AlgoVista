@@ -10,6 +10,10 @@
 // otherwise be visible to learner source.
 const workerGlobal = self;
 const nativePostMessage = workerGlobal.postMessage.bind(workerGlobal);
+// Load the shared judge before learner code exists, then keep it private.
+workerGlobal.importScripts('./judgeCore.js');
+const judge = workerGlobal.AlgoVistaJudge;
+delete workerGlobal.AlgoVistaJudge;
 const nativeStructuredClone = workerGlobal.structuredClone.bind(workerGlobal);
 const nativeAddEventListener = workerGlobal.addEventListener.bind(workerGlobal);
 const NativeFunction = Function;
@@ -162,23 +166,6 @@ function boundedValue(value) {
   }
 }
 
-function equal(actual, expected) {
-  if (typeof actual === 'number' && typeof expected === 'number') {
-    return nativeObjectIs(actual, expected) || nativeMathAbs(actual - expected) < 1e-9;
-  }
-  if (nativeArrayIsArray(actual) && nativeArrayIsArray(expected)) {
-    return actual.length === expected.length
-      && nativeArrayEvery(actual, (value, index) => equal(value, expected[index]));
-  }
-  if (actual && expected && typeof actual === 'object' && typeof expected === 'object' && !nativeArrayIsArray(actual) && !nativeArrayIsArray(expected)) {
-    const actualKeys = nativeObjectKeys(actual);
-    const expectedKeys = nativeObjectKeys(expected);
-    return actualKeys.length === expectedKeys.length
-      && nativeArrayEvery(actualKeys, (key) => nativeHasOwn(expected, key) && equal(actual[key], expected[key]));
-  }
-  return nativeObjectIs(actual, expected);
-}
-
 function format(value) {
   let text;
   try {
@@ -192,7 +179,7 @@ function format(value) {
     : text;
 }
 
-function execute(code, testCases, onCaseStart = () => {}) {
+function execute(code, testCases, { compareSpec, inPlaceArg, collectOutputs }, onCaseStart = () => {}) {
   if (!isolationReady) {
     return [{ passed: false, kind: 'runner-unavailable', error: 'The browser could not establish the isolated runner boundary.', input: '', expected: '', got: '' }];
   }
@@ -231,23 +218,37 @@ function execute(code, testCases, onCaseStart = () => {}) {
       const returned = fn(...inputCopy);
       // Copy the learner's value into plain data before judging it, so getters,
       // proxies or overridden methods cannot fake a pass.
-      const actual = toPlainData(returned === undefined ? inputCopy[0] : returned);
-      const passed = equal(actual, testCase.expected);
+      // Only problems that modify an argument in place (e.g. rotate a matrix)
+      // judge that argument when nothing is returned.
+      const usesArgument = returned === undefined && typeof inPlaceArg === 'number';
+      const actual = toPlainData(usesArgument ? inputCopy[inPlaceArg] : returned);
+      const durationMs = nativeMathMax(0, nativeMathRound((nativeNow() - startedAt) * 100) / 100);
+      const correct = judge.compare(actual, testCase.expected, compareSpec, testCase.input);
+      const tooSlow = correct && typeof testCase.timeLimitMs === 'number' && durationMs > testCase.timeLimitMs;
+      const passed = correct && !tooSlow;
       return {
         passed,
-        kind: passed ? 'accepted' : 'wrong-answer',
+        kind: tooSlow ? 'too-slow' : passed ? 'accepted' : 'wrong-answer',
+        hidden: testCase.hidden === true,
+        performance: testCase.performance === true,
+        timeLimitMs: typeof testCase.timeLimitMs === 'number' ? testCase.timeLimitMs : undefined,
         input: format(testCase.input),
         expected: format(testCase.expected),
         got: format(actual),
         actualValue: boundedValue(actual),
+        ...(collectOutputs ? { output: actual } : {}),
         expectedValue: boundedValue(testCase.expected),
-        durationMs: nativeMathMax(0, nativeMathRound((nativeNow() - startedAt) * 100) / 100),
-        error: null,
+        durationMs,
+        error: tooSlow
+          ? `Correct output, but it took ${durationMs} ms on a large input (limit ${testCase.timeLimitMs} ms). The algorithm likely grows faster than needed.`
+          : null,
       };
     } catch (error) {
       return {
         passed: false,
         kind: 'runtime',
+        hidden: testCase.hidden === true,
+        performance: testCase.performance === true,
         input: format(testCase.input),
         expected: format(testCase.expected),
         got: '',
@@ -275,7 +276,12 @@ const handleMessage = (event) => {
     return;
   }
   const testCases = nativeArrayIsArray(request.testCases) ? request.testCases : [];
-  const results = execute(nativeString(request.code || ''), testCases, (activeCase) => {
+  const options = {
+    compareSpec: request.compare ?? 'exact',
+    inPlaceArg: Number.isInteger(request.inPlaceArg) ? request.inPlaceArg : null,
+    collectOutputs: request.collectOutputs === true,
+  };
+  const results = execute(nativeString(request.code || ''), testCases, options, (activeCase) => {
     nativePostMessage({
       protocol: 'algovista-runner-v1',
       requestId: request.requestId,

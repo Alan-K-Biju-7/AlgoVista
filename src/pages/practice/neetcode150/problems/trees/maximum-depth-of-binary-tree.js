@@ -25,12 +25,33 @@ export default {
   ],
   pattern_explanation:
     'Each subtree returns its own depth, and the current node adds one on top of the larger child depth.',
-  solution: `function solve(values) {
-  function depth(index) {
-    if (index >= values.length || values[index] == null) return 0;
-    return 1 + Math.max(depth(index * 2 + 1), depth(index * 2 + 2));
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
+    }
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
   }
+  return root;
+}
 
-  return depth(0);
+function solve(values) {
+  function depth(node) {
+    if (!node) return 0;
+    return 1 + Math.max(depth(node.left), depth(node.right));
+  }
+  return depth(buildTree(values));
 }`,
 };

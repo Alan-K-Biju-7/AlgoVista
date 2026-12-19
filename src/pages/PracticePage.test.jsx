@@ -101,8 +101,8 @@ describe('PracticePage learning workflow', () => {
     expect(await screen.findByText('Visible tests passed')).toBeInTheDocument();
     userEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
-    expect(await screen.findByText('Accepted locally')).toBeInTheDocument();
-    expect(await screen.findByText('3/3 passed')).toBeInTheDocument();
+    expect(await screen.findByText('Accepted')).toBeInTheDocument();
+    expect(await screen.findByText(/^(\d+)\/\1 passed$/)).toBeInTheDocument();
     expect(screen.getByText(/Mission cleared/i)).toBeInTheDocument();
     await waitFor(() => {
       expect(JSON.parse(window.localStorage.getItem(PROGRESS_STORAGE_KEY))).toEqual({

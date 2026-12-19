@@ -28,6 +28,7 @@ const {
   normalizeOrigin,
   parseAllowedOrigins,
   practiceRunnerSecurityHeaders,
+  pythonRunnerSecurityHeaders,
   productionSecurityHeaders,
 } = require('./security');
 const {
@@ -1020,6 +1021,8 @@ function serveStatic(req, res, url, origin) {
   const type = {
     '.html': 'text/html',
     '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.zip': 'application/zip',
     '.css': 'text/css; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
     '.png': 'image/png',
@@ -1042,6 +1045,9 @@ function serveStatic(req, res, url, origin) {
     ...productionSecurityHeaders(IS_PRODUCTION),
     ...(path.basename(filePath) === 'testRunnerWorker.js'
       ? practiceRunnerSecurityHeaders(IS_PRODUCTION)
+      : {}),
+    ...(path.basename(filePath) === 'pythonRunnerWorker.js'
+      ? pythonRunnerSecurityHeaders(IS_PRODUCTION)
       : {}),
     ...corsHeaders(origin, ALLOWED_ORIGINS),
   };

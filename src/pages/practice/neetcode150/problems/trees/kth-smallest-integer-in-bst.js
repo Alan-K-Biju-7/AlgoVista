@@ -25,17 +25,39 @@ export default {
   ],
   pattern_explanation:
     'BST ordering turns in-order traversal into a sorted walk, so counting visits gives the kth smallest element directly.',
-  solution: `function solve(values, k) {
-  const inorder = [];
-
-  function dfs(index) {
-    if (index >= values.length || values[index] == null) return;
-    dfs(index * 2 + 1);
-    inorder.push(values[index]);
-    dfs(index * 2 + 2);
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
+    }
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
   }
+  return root;
+}
 
-  dfs(0);
-  return inorder[k - 1];
+function solve(values, k) {
+  // Iterative in-order walk: the k-th visited node is the answer.
+  const stack = [];
+  let node = buildTree(values);
+  while (node || stack.length) {
+    while (node) { stack.push(node); node = node.left; }
+    node = stack.pop();
+    k -= 1;
+    if (k === 0) return node.val;
+    node = node.right;
+  }
+  return null;
 }`,
 };

@@ -25,21 +25,38 @@ export default {
   ],
   pattern_explanation:
     'Tree DP separates two ideas: the best path anywhere in the subtree, and the best upward gain the current node can contribute to its parent.',
-  solution: `function solve(values) {
-  let best = -Infinity;
-
-  function gain(index) {
-    if (index >= values.length || values[index] == null) return 0;
-
-    const left = Math.max(0, gain(index * 2 + 1));
-    const right = Math.max(0, gain(index * 2 + 2));
-    const val = values[index];
-
-    best = Math.max(best, val + left + right);
-    return val + Math.max(left, right);
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
+    }
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
   }
+  return root;
+}
 
-  gain(0);
+function solve(values) {
+  let best = -Infinity;
+  function gain(node) {
+    if (!node) return 0;
+    const left = Math.max(0, gain(node.left));
+    const right = Math.max(0, gain(node.right));
+    best = Math.max(best, node.val + left + right);
+    return node.val + Math.max(left, right);
+  }
+  gain(buildTree(values));
   return best;
 }`,
 };

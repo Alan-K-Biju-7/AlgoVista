@@ -22,6 +22,10 @@ function runWorker(code, testCases) {
     performance: { now: () => ++tick },
     navigator: {},
     structuredClone,
+    importScripts: (relativePath) => {
+      const file = path.resolve(__dirname, '../public', relativePath);
+      vm.runInContext(fs.readFileSync(file, 'utf8'), sandbox);
+    },
     postMessage: (message) => messages.push(message),
     addEventListener: (type, listener) => {
       if (type === 'message') listeners.push(listener);

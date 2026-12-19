@@ -1,7 +1,7 @@
 export const PRACTICE_LANGUAGES = [
   { id: 'javascript', label: 'JavaScript', version: 'ES2022', runnable: true },
   { id: 'typescript', label: 'TypeScript', version: '5.x', runnable: false },
-  { id: 'python', label: 'Python 3', version: '3.14', runnable: false },
+  { id: 'python', label: 'Python 3', version: '3.14', runnable: true },
   { id: 'java', label: 'Java', version: '25', runnable: false },
   { id: 'cpp', label: 'C++', version: 'C++23', runnable: false },
   { id: 'c', label: 'C', version: 'C17', runnable: false },
@@ -16,7 +16,18 @@ function getJavascriptParams(solution = '') {
   return solution.match(/function\s+solve\s*\(([^)]*)\)/)?.[1]?.trim() || '';
 }
 
-export function buildStarterCode(solution = '', language = 'javascript') {
+// A one-line example call, so Python learners see the exact input shapes
+// (lists for arrays, linked lists and level-order trees; None for null).
+function pythonExample(names, example) {
+  if (!example || !Array.isArray(example.input)) return '';
+  const toPython = (value) => JSON.stringify(value)
+    .replace(/\bnull\b/g, 'None').replace(/\btrue\b/g, 'True').replace(/\bfalse\b/g, 'False');
+  const call = example.input.map(toPython).join(', ');
+  const line = `    # Example: solve(${call}) returns ${toPython(example.expected)}\n`;
+  return line.length <= 160 ? line : '';
+}
+
+export function buildStarterCode(solution = '', language = 'javascript', example = null) {
   const params = getJavascriptParams(solution);
   const names = params ? params.split(',').map((name) => name.trim()).filter(Boolean) : [];
   const joined = names.join(', ');
@@ -24,7 +35,7 @@ export function buildStarterCode(solution = '', language = 'javascript') {
   const templates = {
     javascript: `function solve(${joined}) {\n  // Write your solution here\n}`,
     typescript: `function solve(${names.map((name) => `${name}: unknown`).join(', ')}): unknown {\n  // Write your solution here\n}`,
-    python: `def solve(${joined || '*args'}):\n    # Write your solution here\n    pass`,
+    python: `def solve(${names.map((name) => name.replace(/^\.\.\./, '*')).join(', ') || '*args'}):\n${pythonExample(names, example)}    # Write your solution here\n    pass`,
     java: `class Solution {\n    public Object solve(${names.map((name) => `Object ${name}`).join(', ')}) {\n        // Write your solution here\n        return null;\n    }\n}`,
     cpp: `class Solution {\npublic:\n    auto solve(${names.map((name) => `auto ${name}`).join(', ')}) {\n        // Write your solution here\n    }\n};`,
     c: `void* solve(${names.map((name) => `void* ${name}`).join(', ') || 'void'}) {\n    /* Write your solution here */\n    return NULL;\n}`,

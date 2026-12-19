@@ -25,17 +25,35 @@ export default {
   ],
   pattern_explanation:
     'The BST property lets you move directly toward both nodes until their paths diverge, which identifies the lowest common ancestor.',
-  solution: `function solve(values, p, q) {
-  let i = 0;
-
-  while (i < values.length && values[i] != null) {
-    const val = values[i];
-
-    if (p < val && q < val) i = i * 2 + 1;
-    else if (p > val && q > val) i = i * 2 + 2;
-    else return val;
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
+    }
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
   }
+  return root;
+}
 
+function solve(values, p, q) {
+  let node = buildTree(values);
+  while (node) {
+    if (p < node.val && q < node.val) node = node.left;
+    else if (p > node.val && q > node.val) node = node.right;
+    else return node.val;
+  }
   return null;
 }`,
 };

@@ -35,13 +35,14 @@ export default {
   let maxRooms = 0;
 
   while (s < start.length) {
-    if (start[s] < end[e]) {
+    // A meeting that ends exactly when another starts frees its room first.
+    if (end[e] <= start[s]) {
+      rooms--;
+      e++;
+    } else {
       rooms++;
       maxRooms = Math.max(maxRooms, rooms);
       s++;
-    } else {
-      rooms--;
-      e++;
     }
   }
 

@@ -25,24 +25,39 @@ export default {
   ],
   pattern_explanation:
     'This combines tree traversal with tree equality checking: search every possible root candidate and compare structures recursively.',
-  solution: `function solve(root, subRoot) {
-  function same(a, b, i, j) {
-    const aNull = i >= a.length || a[i] == null;
-    const bNull = j >= b.length || b[j] == null;
-
-    if (aNull && bNull) return true;
-    if (aNull || bNull) return false;
-    if (a[i] !== b[j]) return false;
-
-    return same(a, b, i * 2 + 1, j * 2 + 1) && same(a, b, i * 2 + 2, j * 2 + 2);
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
+    }
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
   }
+  return root;
+}
 
-  function dfs(i) {
-    if (i >= root.length || root[i] == null) return false;
-    if (same(root, subRoot, i, 0)) return true;
-    return dfs(i * 2 + 1) || dfs(i * 2 + 2);
+function solve(root, subRoot) {
+  function same(a, b) {
+    if (!a && !b) return true;
+    if (!a || !b || a.val !== b.val) return false;
+    return same(a.left, b.left) && same(a.right, b.right);
   }
-
-  return dfs(0);
+  const sub = buildTree(subRoot);
+  function dfs(node) {
+    if (!node) return !sub;
+    return same(node, sub) || dfs(node.left) || dfs(node.right);
+  }
+  return dfs(buildTree(root));
 }`,
 };

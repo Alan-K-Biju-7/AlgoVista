@@ -25,48 +25,47 @@ export default {
   ],
   pattern_explanation:
     'This is a direct recursive tree transformation: solve the same swap operation independently on each subtree.',
-  solution: `function solve(values) {
-  if (!values.length) return [];
-
-  function helper(index) {
-    if (index >= values.length || values[index] == null) return null;
-    return {
-      val: values[index],
-      left: helper(index * 2 + 1),
-      right: helper(index * 2 + 2),
-    };
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
+    }
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
   }
+  return root;
+}
 
+function toLevelOrder(root) {
+  const out = [];
+  const queue = [root];
+  while (queue.length) {
+    const node = queue.shift();
+    if (!node) { out.push(null); continue; }
+    out.push(node.val);
+    queue.push(node.left, node.right);
+  }
+  while (out.length && out[out.length - 1] == null) out.pop();
+  return out;
+}
+
+function solve(values) {
   function invert(node) {
     if (!node) return null;
-    const temp = node.left;
-    node.left = invert(node.right);
-    node.right = invert(temp);
+    [node.left, node.right] = [invert(node.right), invert(node.left)];
     return node;
   }
-
-  function bfs(root) {
-    if (!root) return [];
-    const out = [];
-    const queue = [root];
-
-    while (queue.length) {
-      const node = queue.shift();
-      if (!node) {
-        out.push(null);
-        continue;
-      }
-      out.push(node.val);
-      if (node.left || node.right) {
-        queue.push(node.left);
-        queue.push(node.right);
-      }
-    }
-
-    while (out.length && out[out.length - 1] == null) out.pop();
-    return out;
-  }
-
-  return bfs(invert(helper(0)));
+  return toLevelOrder(invert(buildTree(values)));
 }`,
 };

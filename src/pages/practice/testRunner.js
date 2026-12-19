@@ -53,7 +53,18 @@ function prepareCodeForRunner(code) {
   };
 }
 
-export function runTestsAsync(code, testCases, { timeoutMs = 3000 } = {}) {
+/**
+ * Run learner code against test cases in the isolated worker.
+ * options.compare / options.inPlaceArg come from the problem's judge suite.
+ * options.collectOutputs returns each output untrimmed (used to compute the
+ * expected answer of a generated speed test with the reference solution).
+ */
+export function runTestsAsync(code, testCases, {
+  timeoutMs = 3000,
+  compare = 'exact',
+  inPlaceArg = null,
+  collectOutputs = false,
+} = {}) {
   const unavailable = () => withRuntime([{
     passed: false,
     kind: 'runner-unavailable',
@@ -154,6 +165,9 @@ export function runTestsAsync(code, testCases, { timeoutMs = 3000 } = {}) {
       requestId,
       code: prepared.code,
       testCases,
+      compare,
+      inPlaceArg,
+      collectOutputs,
     });
   });
 }

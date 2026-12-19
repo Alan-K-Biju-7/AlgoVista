@@ -45,7 +45,9 @@ The product is designed around a learning loop, not a problem counter:
 
 ![Practice command center](docs/assets/practice-command-center.svg)
 
-The language selector currently provides independent starter templates and drafts for JavaScript, TypeScript, Python, Java, C++, C, C#, Go, Rust, Kotlin, and Swift. **Only JavaScript executes in the browser today.** Other languages are editing mode until a separately isolated multi-language judge is connected. Visible local tests are learning evidence, not a claim that hidden production judge cases passed.
+The language selector provides starter templates and drafts for JavaScript, TypeScript, Python, Java, C++, C, C#, Go, Rust, Kotlin, and Swift. **JavaScript and Python 3 run and are judged in the browser** (Python through Pyodide, served from the app itself). Other languages are editing mode until a server-side judge is connected.
+
+**Run** checks 10 visible tests per problem. **Submit** adds 40 hidden tests and one large speed test that separates O(n) from O(n²) solutions. Problems whose answer can come in any order, or that have several valid answers, accept every correct form. Every expected answer is cross-checked against an independent brute-force solution, and every Python reference solution is checked against the same tests. See [the judge README](src/pages/practice/judge/README.md).
 
 ### Failure-first feedback
 

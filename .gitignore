@@ -38,3 +38,6 @@ supabase/.temp/
 # Playwright
 /test-results/
 /playwright-report/
+
+# Pyodide runtime, copied from node_modules by scripts/copy-pyodide.mjs
+/public/pyodide/

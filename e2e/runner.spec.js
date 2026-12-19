@@ -16,7 +16,7 @@ test.describe('practice runner in a real browser', () => {
     await openEditor(page, 'two-sum');
     await setCode(page, CORRECT);
     const output = await runTests(page);
-    await expect(output).toContainText('3/3 passed');
+    await expect(output).toContainText('10/10 passed');
     await expect(output).not.toContainText('Time Limit');
     expect(errors).toEqual([]);
   });
@@ -50,6 +50,6 @@ test.describe('practice runner in a real browser', () => {
 }
 function solve(nums, target) { return new Finder().find(nums, target); }`);
     const output = await runTests(page);
-    await expect(output).toContainText('3/3 passed');
+    await expect(output).toContainText('10/10 passed');
   });
 });

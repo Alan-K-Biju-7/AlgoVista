@@ -26,6 +26,7 @@ export default {
   pattern_explanation:
     'This 1-D DP counts how many valid decodings exist from each index using one-step and two-step transitions.',
   solution: `function solve(s) {
+  // dp1 = ways to decode s[i+1..], dp2 = ways to decode s[i+2..]
   let dp1 = 1;
   let dp2 = 0;
 
@@ -38,7 +39,7 @@ export default {
         i + 1 < s.length &&
         (s[i] === '1' || (s[i] === '2' && s[i + 1] <= '6'))
       ) {
-        cur += dp2 || 1;
+        cur += dp2;
       }
     }
 

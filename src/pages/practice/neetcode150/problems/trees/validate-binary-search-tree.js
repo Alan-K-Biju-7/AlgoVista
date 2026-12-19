@@ -25,19 +25,34 @@ export default {
   ],
   pattern_explanation:
     'BST validation is a range-check DFS, where each recursive call tightens the allowed minimum and maximum bounds.',
-  solution: `function solve(values) {
-  function dfs(index, low, high) {
-    if (index >= values.length || values[index] == null) return true;
-
-    const val = values[index];
-    if (!(low < val && val < high)) return false;
-
-    return (
-      dfs(index * 2 + 1, low, val) &&
-      dfs(index * 2 + 2, val, high)
-    );
+  solution: `function buildTree(values) {
+  // LeetCode-style level order: children of each real node, left to right.
+  if (!values.length || values[0] == null) return null;
+  const root = { val: values[0], left: null, right: null };
+  const queue = [root];
+  let i = 1;
+  while (queue.length && i < values.length) {
+    const node = queue.shift();
+    if (i < values.length && values[i] != null) {
+      node.left = { val: values[i], left: null, right: null };
+      queue.push(node.left);
+    }
+    i += 1;
+    if (i < values.length && values[i] != null) {
+      node.right = { val: values[i], left: null, right: null };
+      queue.push(node.right);
+    }
+    i += 1;
   }
+  return root;
+}
 
-  return dfs(0, -Infinity, Infinity);
+function solve(values) {
+  function valid(node, low, high) {
+    if (!node) return true;
+    if (!(low < node.val && node.val < high)) return false;
+    return valid(node.left, low, node.val) && valid(node.right, node.val, high);
+  }
+  return valid(buildTree(values), -Infinity, Infinity);
 }`,
 };

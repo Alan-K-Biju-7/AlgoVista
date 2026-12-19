@@ -2438,3 +2438,11 @@
     transition: none;
   }
 }
+
+/* Judge suite summary and any-order diffs */
+.builtin-testcases { flex-wrap: wrap; }
+.builtin-testcases__note { flex-basis: 100%; margin: 0 0 0.25rem; font-size: 0.75rem; color: var(--text-secondary); }
+.unordered-diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem; margin: 0.5rem 0; }
+.unordered-diff > div > span { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.3rem; }
+.unordered-diff > div > div { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.unordered-diff em { font-size: 0.75rem; color: var(--text-muted); }
