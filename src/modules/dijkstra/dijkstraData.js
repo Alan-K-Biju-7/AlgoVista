@@ -44,7 +44,7 @@ export function addWeightedEdge(edges, nodes, from, to, weight) {
   const f = from.trim().toUpperCase();
   const t = to.trim().toUpperCase();
   const w = Number(weight);
-  if (!f || !t || f === t || isNaN(w) || w <= 0) return edges;
+  if (!f || !t || f === t || !Number.isFinite(w) || w < 0) return edges;
   if (!nodes.find((n) => n.id === f) || !nodes.find((n) => n.id === t)) return edges;
   if (edges.find((e) => (e.from === f && e.to === t) || (e.from === t && e.to === f))) return edges;
   return [...edges, { id: `${f}${t}`, from: f, to: t, weight: w }];

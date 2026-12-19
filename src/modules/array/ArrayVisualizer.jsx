@@ -2,6 +2,9 @@ import { useState } from 'react';
 import ArrayControls from '../../components/visualizer/ArrayControls';
 import ArrayView from '../../components/visualizer/ArrayView';
 import ArrayHistory from '../../components/visualizer/ArrayHistory';
+import { parseNumberInput } from '../shared/parseNumberInput';
+
+const MAX_ARRAY_LENGTH = 40;
 
 function ArrayVisualizer() {
   const [values, setValues] = useState([3, 7, 1, 9, 5]);
@@ -28,13 +31,12 @@ function ArrayVisualizer() {
 
   const handleInsert = () => {
     resetMessage();
-    if (inputValue.trim() === '') {
-      setMessage('Please enter a number to insert.');
-      return;
-    }
-    const next = [...values, Number(inputValue)];
+    const parsed = parseNumberInput(inputValue, { label: 'a number to insert' });
+    if (parsed.error) { setMessage(parsed.error); return; }
+    if (values.length >= MAX_ARRAY_LENGTH) { setMessage(`The visualizer holds up to ${MAX_ARRAY_LENGTH} values. Delete one first.`); return; }
+    const next = [...values, parsed.value];
     setValues(next);
-    const msg = `Inserted ${Number(inputValue)} at index ${next.length - 1}.`;
+    const msg = `Inserted ${parsed.value} at index ${next.length - 1}.`;
     setMessage(msg);
     pushHistory(msg);
     setInputValue('');
@@ -43,19 +45,17 @@ function ArrayVisualizer() {
   const handleUpdate = () => {
     resetMessage();
     const idx = Number(indexValue);
-    if (Number.isNaN(idx) || idx < 0 || idx >= values.length) {
+    if (!Number.isInteger(idx) || idx < 0 || idx >= values.length) {
       setMessage('Please enter a valid index inside the array range.');
       return;
     }
-    if (inputValue.trim() === '') {
-      setMessage('Please enter a new value to write at that index.');
-      return;
-    }
+    const parsed = parseNumberInput(inputValue, { label: 'a new value to write at that index' });
+    if (parsed.error) { setMessage(parsed.error); return; }
     const next = [...values];
     const old = next[idx];
-    next[idx] = Number(inputValue);
+    next[idx] = parsed.value;
     setValues(next);
-    const msg = `Updated index ${idx} from ${old} to ${Number(inputValue)}.`;
+    const msg = `Updated index ${idx} from ${old} to ${parsed.value}.`;
     setMessage(msg);
     pushHistory(msg);
   };
@@ -63,7 +63,7 @@ function ArrayVisualizer() {
   const handleDelete = () => {
     resetMessage();
     const idx = Number(indexValue);
-    if (Number.isNaN(idx) || idx < 0 || idx >= values.length) {
+    if (!Number.isInteger(idx) || idx < 0 || idx >= values.length) {
       setMessage('Please enter a valid index to delete.');
       return;
     }

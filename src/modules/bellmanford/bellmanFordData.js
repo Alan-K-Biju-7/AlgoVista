@@ -73,7 +73,7 @@ export function addDirectedEdge(edges, nodes, from, to, weight) {
   const f = from.trim().toUpperCase();
   const t = to.trim().toUpperCase();
   const w = Number(weight);
-  if (!f || !t || f === t || isNaN(w)) return edges;
+  if (!f || !t || f === t || !Number.isFinite(w)) return edges;
   if (!nodes.find((n) => n.id === f) || !nodes.find((n) => n.id === t)) return edges;
   if (edges.find((e) => e.from === f && e.to === t)) return edges;
   return [...edges, { id: `${f}${t}${Date.now()}`, from: f, to: t, weight: w }];

@@ -135,8 +135,12 @@ export default function CoachPage() {
         history,
       });
       const coachReply = cleanCoachText(response.reply);
-      const hasLiveAnswer = ['ai-provider', 'coach-guidance'].includes(response.provider)
+      const isOffline = response.provider === 'offline-tutor';
+      const hasLiveAnswer = (isOffline || ['ai-provider', 'coach-guidance'].includes(response.provider))
         && !isUnhelpfulCoachReply(coachReply, coachMessage);
+      const providerLabel = isOffline
+        ? 'Offline guidance · live AI not available'
+        : response.provider === 'coach-guidance' ? 'Coach guidance' : 'AI-generated coaching';
       setMessages((prev) => [
         ...prev,
         {
@@ -144,9 +148,7 @@ export default function CoachPage() {
           content: hasLiveAnswer
             ? coachReply
             : 'Live AI coaching is unavailable right now. Your question was not answered; please retry after the provider is restored.',
-          provider: hasLiveAnswer
-            ? response.provider === 'coach-guidance' ? 'Coach guidance' : 'AI-generated coaching'
-            : 'AI unavailable · not answered',
+          provider: hasLiveAnswer ? providerLabel : 'AI unavailable · not answered',
         },
       ]);
     } catch (error) {

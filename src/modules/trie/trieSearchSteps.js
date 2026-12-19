@@ -1,3 +1,5 @@
+import { toChars } from './trieLogic';
+
 export function generateSearchSteps(root, word) {
   const steps = [];
   const w = word.toLowerCase();
@@ -9,8 +11,9 @@ export function generateSearchSteps(root, word) {
   });
 
   let node = root;
-  for (let i = 0; i < w.length; i++) {
-    const ch = w[i];
+  const chars = toChars(w);
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
     pathSoFar.push(ch);
     if (!node.children[ch]) {
       steps.push({

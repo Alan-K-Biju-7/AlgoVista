@@ -8,6 +8,7 @@ import AVLControls from './AVLControls';
 import AVLRotationPanel from './AVLRotationPanel';
 import AVLInfo from './AVLInfo';
 import AVLHistory from './AVLHistory';
+import { parseNumberInput } from '../shared/parseNumberInput';
 
 const DEFAULT_VALS = [30, 20, 40, 10, 25, 35, 50];
 
@@ -38,9 +39,9 @@ export default function AVLVisualizer() {
   };
 
   const getVal = () => {
-    const v = Number(inputVal);
-    if (inputVal.trim() === '' || isNaN(v)) { setMessage('Enter a valid integer first.'); return null; }
-    return v;
+    const parsed = parseNumberInput(inputVal, { integer: true, label: 'a whole number' });
+    if (parsed.error) { setMessage(parsed.error); return null; }
+    return parsed.value;
   };
 
   const handleInsert = () => {

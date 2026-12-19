@@ -7,6 +7,7 @@ import HeapArrayView from './HeapArrayView';
 import HeapControls from './HeapControls';
 import HeapInfo from './HeapInfo';
 import HeapHistory from './HeapHistory';
+import { parseNumberInput } from '../shared/parseNumberInput';
 
 const DEFAULT_HEAP = buildMinHeap([38, 27, 43, 3, 9, 82, 10]);
 
@@ -31,8 +32,9 @@ export default function HeapVisualizer() {
   const phase        = currentStep ? currentStep.phase        : '';
 
   const handleInsert = () => {
-    const v = Number(inputVal);
-    if (inputVal.trim() === '' || isNaN(v)) { setMessage('Enter a valid integer.'); return; }
+    const parsed = parseNumberInput(inputVal, { integer: true, label: 'a whole number' });
+    if (parsed.error) { setMessage(parsed.error); return; }
+    const v = parsed.value;
     clearTimeout(timerRef.current);
     setIsRunning(false);
     const generated = generateInsertSteps(heap, v);

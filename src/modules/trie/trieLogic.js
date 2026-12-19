@@ -8,6 +8,19 @@ export class TrieNode {
 
 export function createTrie() { return new TrieNode(); }
 
+// Deep copy so each visual step keeps the tree exactly as it was at that moment.
+export function cloneTrie(node) {
+  const copy = new TrieNode();
+  copy.isEnd = node.isEnd;
+  copy.word = node.word;
+  for (const ch of Object.keys(node.children)) copy.children[ch] = cloneTrie(node.children[ch]);
+  return copy;
+}
+
+// Iterate whole characters (code points) so emoji and other astral symbols are
+// never split into half surrogate pairs.
+export const toChars = (word) => Array.from(word);
+
 export function trieInsert(root, word) {
   let node = root;
   for (const ch of word.toLowerCase()) {
@@ -53,9 +66,11 @@ export function trieDelete(root, word) {
     if (!node.isEnd && Object.keys(node.children).length === 0) return null;
     return node;
   }
-  _del(root, word.toLowerCase(), 0);
+  _del(root, toChars(word.toLowerCase()), 0);
   return root;
 }
+
+export const AUTOCOMPLETE_LIMIT = 8;
 
 export function trieAutocomplete(root, prefix) {
   let node = root;
@@ -65,9 +80,12 @@ export function trieAutocomplete(root, prefix) {
   }
   const results = [];
   function dfs(n, path) {
+    if (results.length >= AUTOCOMPLETE_LIMIT) return;
     if (n.isEnd) results.push(path);
-    if (results.length >= 8) return;
-    for (const ch of Object.keys(n.children).sort()) dfs(n.children[ch], path + ch);
+    for (const ch of Object.keys(n.children).sort()) {
+      if (results.length >= AUTOCOMPLETE_LIMIT) return;
+      dfs(n.children[ch], path + ch);
+    }
   }
   dfs(node, prefix.toLowerCase());
   return results;

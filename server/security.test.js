@@ -97,3 +97,14 @@ test('practice runner policy permits evaluation but denies scripts and network a
   assert.equal(headers['Cross-Origin-Resource-Policy'], 'same-origin');
   assert.deepEqual(practiceRunnerSecurityHeaders(false), {});
 });
+
+test('client address ignores spoofable left-most forwarded entries', () => {
+  const { getClientAddress } = require('./security');
+  const req = {
+    socket: { remoteAddress: '10.0.0.1' },
+    headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.9', 'x-vercel-forwarded-for': '198.51.100.7' },
+  };
+  assert.equal(getClientAddress(req, { trustProxy: false, onVercel: false }), '10.0.0.1');
+  assert.equal(getClientAddress(req, { trustProxy: true, onVercel: false }), '203.0.113.9');
+  assert.equal(getClientAddress(req, { trustProxy: false, onVercel: true }), '198.51.100.7');
+});

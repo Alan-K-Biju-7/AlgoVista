@@ -4,6 +4,7 @@ import BSTCanvas from './BSTCanvas';
 import BSTControls from './BSTControls';
 import BSTInfo from './BSTInfo';
 import BSTHistory from './BSTHistory';
+import { parseNumberInput } from '../shared/parseNumberInput';
 
 const DEFAULT_VALS = [40, 20, 60, 10, 30, 50, 70];
 
@@ -31,9 +32,9 @@ export default function BSTVisualizer() {
   };
 
   const getVal = () => {
-    const v = Number(inputVal);
-    if (inputVal.trim() === '' || isNaN(v)) { setMessage('Enter a valid integer first.'); return null; }
-    return v;
+    const parsed = parseNumberInput(inputVal, { integer: true, label: 'a whole number' });
+    if (parsed.error) { setMessage(parsed.error); return null; }
+    return parsed.value;
   };
 
   const handleInsert = () => {

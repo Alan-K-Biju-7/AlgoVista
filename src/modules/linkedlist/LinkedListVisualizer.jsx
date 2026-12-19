@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { parseNumberInput } from '../shared/parseNumberInput';
 
 const card = {
   background: 'var(--bg-card)',
@@ -33,8 +34,9 @@ function LinkedListVisualizer() {
   };
 
   const handleInsertHead = () => {
-    if (inputValue.trim() === '') { setMessage('Enter a value to insert at the head.'); return; }
-    const val = Number(inputValue);
+    const parsed = parseNumberInput(inputValue, { label: 'a number' });
+    if (parsed.error) { setMessage(parsed.error); return; }
+    const val = parsed.value;
     setNodes((prev) => [val, ...prev]);
     const msg = 'Inserted ' + val + ' at the HEAD. It is now the first node.';
     setMessage(msg);
@@ -45,8 +47,9 @@ function LinkedListVisualizer() {
   };
 
   const handleInsertTail = () => {
-    if (inputValue.trim() === '') { setMessage('Enter a value to insert at the tail.'); return; }
-    const val = Number(inputValue);
+    const parsed = parseNumberInput(inputValue, { label: 'a number' });
+    if (parsed.error) { setMessage(parsed.error); return; }
+    const val = parsed.value;
     setNodes((prev) => {
       setHighlightIndex(prev.length);
       setTimeout(() => setHighlightIndex(null), 1200);
@@ -59,12 +62,13 @@ function LinkedListVisualizer() {
   };
 
   const handleInsertAt = () => {
-    if (inputValue.trim() === '') { setMessage('Enter a value to insert.'); return; }
+    const parsed = parseNumberInput(inputValue, { label: 'a value to insert' });
+    if (parsed.error) { setMessage(parsed.error); return; }
     const idx = Number(indexValue);
-    if (isNaN(idx) || idx < 0 || idx > nodes.length) {
+    if (!Number.isInteger(idx) || idx < 0 || idx > nodes.length) {
       setMessage('Index must be between 0 and ' + nodes.length + '.'); return;
     }
-    const val = Number(inputValue);
+    const val = parsed.value;
     const next = [...nodes];
     next.splice(idx, 0, val);
     setNodes(next);
@@ -77,8 +81,9 @@ function LinkedListVisualizer() {
   };
 
   const handleDeleteValue = () => {
-    if (inputValue.trim() === '') { setMessage('Enter a value to delete.'); return; }
-    const val = Number(inputValue);
+    const parsed = parseNumberInput(inputValue, { label: 'a number' });
+    if (parsed.error) { setMessage(parsed.error); return; }
+    const val = parsed.value;
     const idx = nodes.indexOf(val);
     if (idx === -1) { setMessage('Value ' + val + ' not found in the list.'); return; }
     const next = nodes.filter((_, i) => i !== idx);
@@ -91,7 +96,7 @@ function LinkedListVisualizer() {
 
   const handleDeleteAt = () => {
     const idx = Number(indexValue);
-    if (isNaN(idx) || idx < 0 || idx >= nodes.length) {
+    if (!Number.isInteger(idx) || idx < 0 || idx >= nodes.length) {
       setMessage('Index must be between 0 and ' + (nodes.length - 1) + '.'); return;
     }
     const val = nodes[idx];
@@ -117,10 +122,11 @@ function LinkedListVisualizer() {
   };
 
   const handleSearch = () => {
-    if (inputValue.trim() === '') { setMessage('Enter a value to search for.'); return; }
+    const parsed = parseNumberInput(inputValue, { label: 'a value to search for' });
+    if (parsed.error) { setMessage(parsed.error); return; }
     if (nodes.length === 0) { setMessage('The list is empty.'); return; }
     if (isSearching) return;
-    const target = Number(inputValue);
+    const target = parsed.value;
     setIsSearching(true);
     setTraversalIndex(0);
     setSearchFoundIndex(null);

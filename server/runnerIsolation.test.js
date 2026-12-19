@@ -13,16 +13,25 @@ const workerSource = fs.readFileSync(
 
 function runWorker(code, testCases) {
   const messages = [];
+  const listeners = [];
   let tick = 0;
+  // Mirror the browser: messages reach the worker only through listeners
+  // registered with addEventListener. A plain own `onmessage` data property is
+  // never called by browsers, so the harness must not call it either.
   const sandbox = {
     performance: { now: () => ++tick },
     navigator: {},
+    structuredClone,
     postMessage: (message) => messages.push(message),
+    addEventListener: (type, listener) => {
+      if (type === 'message') listeners.push(listener);
+    },
   };
   sandbox.self = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(workerSource, sandbox, { timeout: 500 });
-  sandbox.onmessage({
+  assert.equal(listeners.length, 1, 'the worker must register exactly one message listener');
+  listeners[0]({
     data: {
       protocol: 'algovista-runner-v1',
       requestId: 'isolation-test',

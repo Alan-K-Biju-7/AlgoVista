@@ -87,7 +87,7 @@ export function generateBellmanFordSteps(nodes, edges, startId) {
       negCycleEdges: wouldRelax ? [...negCycleEdges, edge.id] : [...negCycleEdges],
       phase: wouldRelax ? 'neg_cycle_found' : 'neg_check',
       message: wouldRelax
-        ? `⚠ Edge ${u}→${v} (w=${weight}) still relaxes after V−1 iterations! This edge is part of a negative cycle.`
+        ? `⚠ Edge ${u}→${v} (w=${weight}) still relaxes after V−1 iterations, so a negative cycle can reach it.`
         : `Edge ${u}→${v}: no further relaxation — clean.`,
     });
 
@@ -101,7 +101,7 @@ export function generateBellmanFordSteps(nodes, edges, startId) {
     relaxedEdge: null, negCycleEdges: [...negCycleEdges],
     phase: 'done',
     message: hasNegCycle
-      ? `⚠ Negative cycle detected! ${negCycleEdges.length} edge(s) would still relax. Shortest paths are undefined for nodes reachable through the cycle.`
+      ? `⚠ Negative cycle detected! ${negCycleEdges.length} edge(s) would still relax. Shortest paths are undefined for every node reachable from that cycle.`
       : `Bellman-Ford complete ✓  No negative cycle. All ${nodes.length} shortest distances finalized.`,
   });
 

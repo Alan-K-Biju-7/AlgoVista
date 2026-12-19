@@ -120,7 +120,7 @@ export default function DijkstraVisualizer() {
 
   const handleAddEdge = () => {
     const newEdges = addWeightedEdge(edges, nodes, addEdgeFrom, addEdgeTo, addEdgeWeight);
-    if (newEdges === edges) { setMessage('Invalid edge — check node IDs, weight > 0, and no duplicates.'); return; }
+    if (newEdges === edges) { setMessage('Invalid edge — check node IDs, use a weight of 0 or more (Dijkstra needs non-negative weights; use Bellman-Ford for negative ones), and no duplicates.'); return; }
     setEdges(newEdges);
     setSteps([]); setStepIndex(-1);
     const f = addEdgeFrom.trim().toUpperCase();

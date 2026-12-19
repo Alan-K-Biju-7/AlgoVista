@@ -1,12 +1,16 @@
-export function generateQuickSortSteps(initialArr) {
+export const MAX_QUICKSORT_LENGTH = 64;
+
+// pivotStrategy: 'last' (classic Lomuto) or 'median3' (median of first, middle
+// and last moved into the pivot slot, which avoids the O(n²) sorted-input case).
+export function generateQuickSortSteps(initialArr, { pivotStrategy = 'last' } = {}) {
   const steps = [];
-  const arr = [...initialArr];
+  const arr = initialArr.slice(0, MAX_QUICKSORT_LENGTH);
 
   steps.push({
     arr: [...arr], pivot: null, pivotIdx: null,
     lo: null, hi: null, i: null, j: null,
     sortedIndices: [], swapPair: null, phase: 'init',
-    message: `Start quick sort on [${arr.join(', ')}]. Lomuto partition scheme — last element is pivot.`,
+    message: `Start quick sort on [${arr.join(', ')}]. ${pivotStrategy === 'median3' ? 'Lomuto partition with a median-of-three pivot.' : 'Lomuto partition scheme — last element is pivot.'}`,
   });
 
   const sorted = new Set();
@@ -15,6 +19,21 @@ export function generateQuickSortSteps(initialArr) {
     if (lo >= hi) {
       if (lo === hi) sorted.add(lo);
       return;
+    }
+
+    if (pivotStrategy === 'median3' && hi - lo >= 2) {
+      const mid = Math.floor((lo + hi) / 2);
+      const candidates = [lo, mid, hi].sort((a, b) => arr[a] - arr[b]);
+      const medianIdx = candidates[1];
+      if (medianIdx !== hi) {
+        steps.push({
+          arr: [...arr], pivot: arr[medianIdx], pivotIdx: medianIdx,
+          lo, hi, i: null, j: null,
+          sortedIndices: [...sorted], swapPair: [medianIdx, hi], phase: 'swap',
+          message: `Median of three: arr[${lo}]=${arr[lo]}, arr[${mid}]=${arr[mid]}, arr[${hi}]=${arr[hi]}. The median ${arr[medianIdx]} becomes the pivot, so move it to index ${hi}.`,
+        });
+        [arr[medianIdx], arr[hi]] = [arr[hi], arr[medianIdx]];
+      }
     }
 
     const pivotVal = arr[hi];

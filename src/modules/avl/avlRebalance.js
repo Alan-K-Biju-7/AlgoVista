@@ -6,7 +6,7 @@ export function rebalance(node, rotationLog) {
 
   if (bf > 1) {
     if (balanceFactor(node.left) >= 0) {
-      rotationLog && rotationLog.push({ type: 'LL', pivot: node.val, description: `Right-heavy left child at ${node.val} — single Right rotation (LL)` });
+      rotationLog && rotationLog.push({ type: 'LL', pivot: node.val, description: `Left-Left case at ${node.val} (left subtree too tall, its left side heavier) — single Right rotation (LL)` });
       return rotateRight(node);
     } else {
       rotationLog && rotationLog.push({ type: 'LR', pivot: node.val, description: `Left-Right case at ${node.val} — Left rotation on left child, then Right rotation (LR)` });
@@ -17,7 +17,7 @@ export function rebalance(node, rotationLog) {
 
   if (bf < -1) {
     if (balanceFactor(node.right) <= 0) {
-      rotationLog && rotationLog.push({ type: 'RR', pivot: node.val, description: `Left-heavy right child at ${node.val} — single Left rotation (RR)` });
+      rotationLog && rotationLog.push({ type: 'RR', pivot: node.val, description: `Right-Right case at ${node.val} (right subtree too tall, its right side heavier) — single Left rotation (RR)` });
       return rotateLeft(node);
     } else {
       rotationLog && rotationLog.push({ type: 'RL', pivot: node.val, description: `Right-Left case at ${node.val} — Right rotation on right child, then Left rotation (RL)` });

@@ -21,6 +21,26 @@ export function htInsert(table, key, value) {
   return { ...table, buckets: newBuckets, count: newCount };
 }
 
+export const MAX_LOAD_FACTOR = 0.75;
+
+function nextPrime(n) {
+  const isPrime = (x) => { if (x < 2) return false; for (let d = 2; d * d <= x; d++) if (x % d === 0) return false; return true; };
+  let candidate = n;
+  while (!isPrime(candidate)) candidate += 1;
+  return candidate;
+}
+
+export function needsResize(table) {
+  return table.count / table.size > MAX_LOAD_FACTOR;
+}
+
+// Rehash every entry into a table roughly twice as large (next prime size).
+export function htResize(table, newSize = nextPrime(table.size * 2 + 1)) {
+  let resized = createTable(newSize);
+  table.buckets.forEach((bucket) => bucket.forEach(({ key, value }) => { resized = htInsert(resized, key, value); }));
+  return resized;
+}
+
 export function htSearch(table, key) {
   const idx = djb2(key, table.size);
   const bucket = table.buckets[idx];

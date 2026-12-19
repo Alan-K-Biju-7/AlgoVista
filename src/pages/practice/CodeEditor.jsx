@@ -245,6 +245,10 @@ export default function CodeEditor({
             loading={<div className="code-editor-loading" role="status">Loading professional editor…</div>}
             onMount={(editor) => {
               editorRef.current = editor;
+              // End-to-end tests opt in before the page loads; production never sets this flag.
+              if (typeof window !== 'undefined' && window.__ALGOVISTA_E2E__) {
+                window.__algovistaSetEditorValue = (text) => editor.setValue(text);
+              }
               editor.updateOptions({ tabFocusMode: !tabInserts });
               editor.focus();
             }}

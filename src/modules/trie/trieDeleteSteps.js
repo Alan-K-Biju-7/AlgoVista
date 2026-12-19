@@ -1,4 +1,4 @@
-import { trieDelete } from './trieLogic';
+import { cloneTrie, trieDelete } from './trieLogic';
 
 export function generateDeleteSteps(root, word) {
   const steps = [];
@@ -35,7 +35,7 @@ export function generateDeleteSteps(root, word) {
     message: `Found "${w}". Unmark isEnd = false. If this node has no children — prune it and its ancestors.`,
   });
 
-  const newRoot = trieDelete(root, w);
+  const newRoot = trieDelete(cloneTrie(root), w);
   steps.push({
     root: newRoot, highlightPath: [], highlightChar: null, phase: 'done', suggestions: [],
     message: `Deleted "${w}" ✓  Orphan nodes pruned. Tree updated.`,

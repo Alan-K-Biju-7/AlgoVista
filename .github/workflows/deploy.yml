@@ -31,10 +31,18 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
-      - name: Run tests
+      - name: Run unit and server tests
         run: npm run test:ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox
+
+      - name: Run real-browser tests
+        run: npm run test:e2e
+        env:
+          CI: 'true'
 
       - name: Build static app
         env:

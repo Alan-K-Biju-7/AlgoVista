@@ -13,6 +13,7 @@ export default function QuickSortVisualizer() {
   const [stepIndex,  setStepIndex]  = useState(-1);
   const [isRunning,  setIsRunning]  = useState(false);
   const [speed,      setSpeed]      = useState(500);
+  const [pivotStrategy, setPivotStrategy] = useState('last');
   const [history,    setHistory]    = useState([]);
   const [message,    setMessage]    = useState('Default array loaded. Click Auto ▶ or Step ▶. Try "Reversed" for the O(n²) worst case!');
   const timerRef = useRef(null);
@@ -34,7 +35,7 @@ export default function QuickSortVisualizer() {
 
   const ensureSteps = () => {
     if (steps.length > 0) return steps;
-    const gen = generateQuickSortSteps(arr);
+    const gen = generateQuickSortSteps(arr, { pivotStrategy });
     setSteps(gen);
     return gen;
   };
@@ -97,7 +98,22 @@ export default function QuickSortVisualizer() {
 
   return (
     <div>
-      <p style={{ fontSize: '0.95rem', fontWeight: '600', color: '#a78bfa', marginBottom: '1rem' }}>Quick Sort — Lomuto Partition</p>
+      <p style={{ fontSize: '0.95rem', fontWeight: '600', color: '#a78bfa', marginBottom: '0.6rem' }}>Quick Sort — Lomuto Partition</p>
+      <fieldset style={{ display: 'flex', gap: '1rem', alignItems: 'center', border: 'none', padding: 0, margin: '0 0 1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+        <legend style={{ float: 'left', marginRight: '0.75rem', fontWeight: 600 }}>Pivot</legend>
+        {[['last', 'Last element'], ['median3', 'Median of three']].map(([value, label]) => (
+          <label key={value} style={{ display: 'inline-flex', gap: '0.35rem', alignItems: 'center', cursor: 'pointer' }}>
+            <input
+              type="radio"
+              name="quicksort-pivot"
+              value={value}
+              checked={pivotStrategy === value}
+              onChange={() => { clearTimeout(timerRef.current); setIsRunning(false); setPivotStrategy(value); setSteps([]); setStepIndex(-1); setMessage(value === 'median3' ? 'Median-of-three pivot: try "Sorted" or "Reversed" and compare the number of steps.' : 'Last-element pivot: "Sorted" and "Reversed" inputs hit the O(n²) worst case.'); }}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
 
       <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '1rem', marginBottom: '1rem' }}>
         <QuickSortControls

@@ -10,6 +10,8 @@
 // otherwise be visible to learner source.
 const workerGlobal = self;
 const nativePostMessage = workerGlobal.postMessage.bind(workerGlobal);
+const nativeStructuredClone = workerGlobal.structuredClone.bind(workerGlobal);
+const nativeAddEventListener = workerGlobal.addEventListener.bind(workerGlobal);
 const NativeFunction = Function;
 const NativeAsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const NativeGeneratorFunction = Object.getPrototypeOf(function* () {}).constructor;
@@ -136,6 +138,15 @@ function candidateNames(code) {
   return nativeArrayFilter([...names], (name) => /^[A-Za-z_$][\w$]*$/.test(name));
 }
 
+function toPlainData(value) {
+  if (value === undefined) return undefined;
+  try {
+    return nativeStructuredClone(value);
+  } catch {
+    throw new Error('The returned value could not be read as plain data (arrays, objects, numbers, strings, booleans or null).');
+  }
+}
+
 function clone(value) {
   return nativeJsonParse(nativeJsonStringify(value));
 }
@@ -218,7 +229,9 @@ function execute(code, testCases, onCaseStart = () => {}) {
     try {
       const inputCopy = clone(testCase.input);
       const returned = fn(...inputCopy);
-      const actual = returned === undefined ? inputCopy[0] : returned;
+      // Copy the learner's value into plain data before judging it, so getters,
+      // proxies or overridden methods cannot fake a pass.
+      const actual = toPlainData(returned === undefined ? inputCopy[0] : returned);
       const passed = equal(actual, testCase.expected);
       return {
         passed,
@@ -279,10 +292,9 @@ const handleMessage = (event) => {
   });
 };
 
-nativeDefineProperty(workerGlobal, 'onmessage', {
-  value: handleMessage,
-  configurable: true,
-  enumerable: false,
-  writable: true,
-});
+// Register through addEventListener captured before any learner code can run.
+// Defining an own `onmessage` data property does not install an event handler
+// in browsers (the real handler is an accessor on the worker prototype), which
+// previously left the runner silent and made every run time out.
+nativeAddEventListener('message', handleMessage, { once: true });
 })();

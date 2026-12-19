@@ -19,13 +19,6 @@ function stripCodeFence(code) {
   return fence ? fence[2] : code;
 }
 
-function normalizeHashLineComments(code) {
-  return code
-    .split('\n')
-    .map((line) => (/^\s*#(?!!)/.test(line) ? line.replace('#', '//') : line))
-    .join('\n');
-}
-
 function getUnsupportedLanguageError(code) {
   const trimmed = code.trim();
   const fenced = trimmed.match(/^```([A-Za-z0-9_-]+)/);
@@ -34,11 +27,12 @@ function getUnsupportedLanguageError(code) {
     return `The pasted code block is marked as ${fencedLanguage}. AlgoVista's in-browser runner currently supports JavaScript.`;
   }
 
+  // Only flag syntax that cannot be valid JavaScript. Words such as `self` or
+  // `None`, and `#` at the start of a line (private class fields), are valid JS.
   const looksPython =
-    /^\s*(class|def)\s+[A-Za-z_][\w]*(?:\([^)]*\))?\s*:/m.test(code) ||
-    /^\s*(from\s+\w+|import\s+\w+)/m.test(code) ||
-    /\bself\b/.test(code) ||
-    /\bNone\b/.test(code);
+    /^\s*def\s+[A-Za-z_]\w*\s*\([^)]*\)\s*(->\s*[^:]+)?:\s*(#.*)?$/m.test(code) ||
+    /^\s*class\s+[A-Za-z_]\w*(\([^)]*\))?\s*:\s*(#.*)?$/m.test(code) ||
+    /^\s*from\s+[\w.]+\s+import\s+/m.test(code);
 
   if (looksPython) {
     return 'Python-style code was detected. Use JavaScript with a function named solve(...) for runnable practice tests.';
@@ -54,7 +48,7 @@ function prepareCodeForRunner(code) {
   }
 
   return {
-    code: normalizeHashLineComments(stripCodeFence(code)),
+    code: stripCodeFence(code),
     unsupportedLanguageError: null,
   };
 }

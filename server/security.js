@@ -172,11 +172,25 @@ function hashSessionToken(token) {
   return crypto.createHash('sha256').update(String(token || '')).digest('hex');
 }
 
-function getClientAddress(req, { trustProxy = process.env.TRUST_PROXY === 'true' } = {}) {
+// Client address for rate limiting. Never trust the left-most X-Forwarded-For
+// entry: clients can write it. On Vercel the platform sets
+// x-vercel-forwarded-for itself; behind another single trusted proxy
+// (TRUST_PROXY=true) the right-most entry is the one that proxy appended.
+function getClientAddress(req, {
+  trustProxy = process.env.TRUST_PROXY === 'true',
+  onVercel = Boolean(process.env.VERCEL),
+} = {}) {
   const direct = req.socket?.remoteAddress || 'unknown';
+  if (onVercel) {
+    const platform = String(req.headers['x-vercel-forwarded-for'] || '').split(',')[0].trim();
+    if (platform) return platform;
+  }
   if (!trustProxy) return direct;
-  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return forwarded || direct;
+  const hops = String(req.headers['x-forwarded-for'] || '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return hops[hops.length - 1] || direct;
 }
 
 class FixedWindowRateLimiter {
