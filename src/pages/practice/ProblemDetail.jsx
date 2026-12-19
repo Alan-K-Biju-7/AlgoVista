@@ -954,6 +954,20 @@ export default function ProblemDetail({
     setTutorOpen(true);
   };
 
+  // The failing case of the last run, traced against the reference, as one
+  // sentence for the tutor (sent only when the learner leaves it switched on).
+  const diagnoseCurrentFailure = async () => {
+    if (!Array.isArray(results)) return null;
+    const failedAt = results.findIndex((r) => r && !r.passed && !r.performance);
+    if (failedAt < 0) return null;
+    const testCase = results[failedAt].hidden
+      ? failingHiddenCase
+      : visibleCases(problem, judgeSuite)[failedAt];
+    if (!testCase) return null;
+    const { diagnoseFailure } = await import('./trace/traceDiagnosis');
+    return diagnoseFailure({ problem, code, language, testCase, judgeOptions: judgeOptions(judgeSuite) });
+  };
+
   const askContextualTutor = async (payload) => {
     if (!auth?.isAuthenticated || typeof auth.askTutor !== 'function') {
       throw createAuthRequiredError('the personal tutor');
@@ -1531,6 +1545,7 @@ export default function ProblemDetail({
         conversationKey={problem.id}
         accentColor={topicColor}
         onAsk={askContextualTutor}
+        getTraceDiagnosis={diagnoseCurrentFailure}
         onFeedback={(outcome, response) => auth.recordCoachFeedback?.({
           outcome,
           sessionId: `practice-${problem.id}`,

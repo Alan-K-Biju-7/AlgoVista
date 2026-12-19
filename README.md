@@ -106,6 +106,15 @@ AlgoVista currently uses a **dedicated tutoring orchestration layer over a repla
 
 A later fine-tuned tutor may be useful for tone, misconception classification, or response structure, but only after there is a consented, de-identified, high-quality dataset and repeatable safety/learning evaluations. Training a general DSA model from scratch is not required to deliver personalized tutoring and would add substantial cost and risk.
 
+
+**How the tutor stays useful on a free tier**
+
+- **Hint ladder.** Hints come one rung at a time: *nudge* (where to look), *question* (leading toward the technique), *key line* (the exact line or variable), *pseudocode* (plain steps, never runnable code). The server will not skip a rung, and never gives a full solution.
+- **Grounded in your run.** With your consent, the tutor receives one sentence from the tracer: the first variable where your code differs from a correct solution. Your code itself stays private unless you share it.
+- **Server-owned problem facts.** Statements, techniques, hints and complexity targets for all 150 problems are generated into `server/tutor/problemKnowledge.json` (`npm run tutor:knowledge`; CI checks it is current) and unlocked rung by rung, so the model cannot leak the technique on the first hint.
+- **Limits that hold on serverless.** Rate limits for sign-in, writes and AI are counted in Postgres, shared by every instance (keys are stored only as digests). Each learner has a daily AI allowance and the site has a daily cap; past either, the built-in tutor answers instead of an error.
+- **Answer cache.** Answers to questions that carry nothing personal (no code, no history) are cached for 7 days, so a repeated question costs no AI call.
+
 ### Adaptive tutor v2
 
 `POST /api/tutor/v2/turn` extends the stable v1 contract with opaque coaching session and attempt identifiers, consumed hint levels, and a learning objective. Responses add a bounded misconception diagnosis, teaching intervention, understanding check, and recommended follow-up. The v1 endpoint remains available during migration.
@@ -196,7 +205,8 @@ Leave the key empty or set `AI_TUTOR_OFFLINE=true` to exercise the deterministic
 | `FRONTEND_ORIGINS` | Exact comma-separated allowlist used only for an intentionally separate frontend |
 | `PASSWORD_HASH_CONCURRENCY` | Bounds concurrent memory-hard password work |
 | `PASSWORD_HASH_QUEUE_LIMIT` | Fails excess password work closed instead of allowing an unbounded queue |
-| `AI_DAILY_REQUEST_LIMIT` | Per-account daily tutor/coach budget |
+| `AI_DAILY_REQUEST_LIMIT` | AI answers per learner per day (default 150); past it the built-in tutor answers |
+| `AI_GLOBAL_DAILY_LIMIT` | AI provider calls per day for the whole site (default 1000), to stay inside a free tier; past it the built-in tutor answers |
 | `AI_PROVIDER_CONCURRENCY` | Maximum simultaneous provider requests |
 | `AI_PROVIDER_QUEUE_LIMIT` | Maximum bounded wait queue for provider calls |
 | `AI_PROVIDER_TIMEOUT_MS` | Upstream provider deadline |

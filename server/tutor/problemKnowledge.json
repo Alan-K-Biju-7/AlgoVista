@@ -1,0 +1,4913 @@
+{
+ "3sum": {
+  "statement": "Return all unique triplets [nums[i], nums[j], nums[k]] such that they add up to zero.",
+  "examples": [
+   {
+    "input": "nums = [-1,0,1,2,-1,-4]",
+    "output": "[[-1,-1,2],[-1,0,1]]"
+   },
+   {
+    "input": "nums = [0,1,1]",
+    "output": "[]"
+   }
+  ],
+  "invariant": "each pointer move discards a region that cannot improve the answer",
+  "technique": {
+   "name": "Two pointers from both ends",
+   "structure": "Sorted array",
+   "idea": "Move the pointer whose move can still improve the answer; each move discards a region.",
+   "cue": "a sorted array, a palindrome, or a pair/triple with a target sum"
+  },
+  "clue": "all unique triples that sum to zero",
+  "timeO": "O(n^2)",
+  "spaceO": "O(1) extra excluding output",
+  "explanation": "3Sum reduces to repeated two-pointer searches on a sorted array after fixing one anchor.",
+  "hints": [
+   "Sort the array first.",
+   "Fix one number, then solve a two-sum style problem on the rest.",
+   "Skip duplicate anchors and duplicate pointer values."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "add-two-numbers": {
+  "statement": "Add two numbers represented by linked lists in reverse digit order and return the sum as a linked list.",
+  "examples": [
+   {
+    "input": "l1 = [2,4,3], l2 = [5,6,4]",
+    "output": "[7,0,8]"
+   },
+   {
+    "input": "l1 = [0], l2 = [0]",
+    "output": "[0]"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Linked list pointer rewiring",
+   "structure": "Linked list",
+   "idea": "Save next, redirect the link, advance; a dummy head removes edge cases.",
+   "cue": "reverse, merge, reorder or remove nodes in place"
+  },
+  "clue": "add digit lists with a carry",
+  "timeO": "O(max(n,m))",
+  "spaceO": "O(max(n,m))",
+  "explanation": "Because the digits are stored in reverse order, you can add from head to tail exactly like elementary addition with carry.",
+  "hints": [
+   "Add digit by digit while tracking carry.",
+   "Continue while either list has digits left or carry is nonzero.",
+   "The result is also built in reverse order."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "alien-dictionary": {
+  "statement": "Derive a valid character order from a sorted alien dictionary, or return an empty string if the ordering is invalid.",
+  "examples": [
+   {
+    "input": "words = [\"wrt\",\"wrf\",\"er\",\"ett\",\"rftt\"]",
+    "output": "\"wertf\""
+   },
+   {
+    "input": "words = [\"z\",\"x\",\"z\"]",
+    "output": "\"\""
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Topological sort",
+   "structure": "Graph + in-degree queue",
+   "idea": "Repeatedly take a node with no remaining prerequisites; leftovers mean a cycle.",
+   "cue": "prerequisites, ordering constraints, or \"is there a valid order?\""
+  },
+  "clue": "letter order implied by a sorted word list",
+  "timeO": "O(N + V + E)",
+  "spaceO": "O(V + E)",
+  "explanation": "The sorted dictionary induces ordering constraints between characters, which form a directed graph solved by topological sorting.",
+  "hints": [
+   "Compare adjacent words to find the first differing character.",
+   "That differing pair gives a precedence edge in the graph.",
+   "Then perform topological sort and detect cycles."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "balanced-binary-tree": {
+  "statement": "Return true if the binary tree is height-balanced, otherwise return false.",
+  "examples": [
+   {
+    "input": "root = [3,9,20,null,null,15,7]",
+    "output": "true"
+   },
+   {
+    "input": "root = [1,2,2,3,3,null,null,4,4]",
+    "output": "false"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree DFS (recursion)",
+   "structure": "Binary tree",
+   "idea": "Let each subtree return a summary; combine left and right at the node.",
+   "cue": "height, depth, paths, or \"for every node, check …\""
+  },
+  "clue": "heights of subtrees differ by at most one everywhere",
+  "timeO": "O(n)",
+  "spaceO": "O(h)",
+  "explanation": "A bottom-up DFS avoids recomputing heights by returning both subtree height and whether that subtree is balanced.",
+  "hints": [
+   "You need subtree heights to check balance.",
+   "A node is balanced only if both subtrees are balanced and their heights differ by at most 1.",
+   "Return both the balance status and the height from DFS."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "best-time-to-buy-and-sell-stock": {
+  "statement": "Choose one day to buy and one later day to sell in order to maximize profit.",
+  "examples": [
+   {
+    "input": "prices = [7,1,5,3,6,4]",
+    "output": "5"
+   },
+   {
+    "input": "prices = [7,6,4,3,1]",
+    "output": "0"
+   }
+  ],
+  "invariant": "the current window always satisfies the rule you are tracking",
+  "technique": {
+   "name": "Sliding window",
+   "structure": "Hash map + two indexes",
+   "idea": "Grow the right edge, shrink the left edge until the window is valid again.",
+   "cue": "\"longest / shortest contiguous substring or subarray such that …\""
+  },
+  "clue": "buy before you sell, maximise the gap",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "This uses a forward-moving window idea where the left side marks the best buy candidate and the right side tests current sell profit.",
+  "hints": [
+   "Track the cheapest buy price seen so far.",
+   "At each day, ask what profit you would make by selling today.",
+   "Update the best answer as you scan once."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "best-time-to-buy-and-sell-stock-with-cooldown": {
+  "statement": "Return the maximum profit you can achieve with as many transactions as you like, with a one-day cooldown after each sale.",
+  "examples": [
+   {
+    "input": "prices = [1,2,3,0,2]",
+    "output": "3"
+   },
+   {
+    "input": "prices = [1]",
+    "output": "0"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "best profit with a cooldown day after selling (state machine)",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "This DP tracks profit across two dimensions: time and transaction state, with cooldown changing the next valid transition.",
+  "hints": [
+   "At each day, the action choices depend on whether you are in a buy state or a sell state.",
+   "Selling forces you to skip the next day.",
+   "Memoize by day index and buy/hold state, or build the DP bottom-up."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "binary-search": {
+  "statement": "Given a sorted array of distinct integers, return the index of the target or -1 if it is not present.",
+  "examples": [
+   {
+    "input": "nums = [-1,0,3,5,9,12], target = 9",
+    "output": "4"
+   },
+   {
+    "input": "nums = [-1,0,3,5,9,12], target = 2",
+    "output": "-1"
+   }
+  ],
+  "invariant": "the answer, if it exists, stays inside the active boundary",
+  "technique": {
+   "name": "Binary search",
+   "structure": "Sorted range",
+   "idea": "Each comparison keeps only the half that can still hold the answer.",
+   "cue": "a sorted (or rotated sorted) array and an O(log n) requirement"
+  },
+  "clue": "sorted array, find the target in O(log n)",
+  "timeO": "O(log n)",
+  "spaceO": "O(1)",
+  "explanation": "Because the array is sorted, every comparison against the middle lets you safely eliminate half of the remaining search space.",
+  "hints": [
+   "Use left and right boundaries on the sorted array.",
+   "Compare the middle value with target.",
+   "Discard the half that cannot contain the answer."
+  ],
+  "pitfalls": [
+   "Keep the search boundary invariant clear.",
+   "Update left and right so the loop always shrinks.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "binary-tree-level-order-traversal": {
+  "statement": "Return the level order traversal of a binary tree as a list of node values by depth.",
+  "examples": [
+   {
+    "input": "root = [3,9,20,null,null,15,7]",
+    "output": "[[3],[9,20],[15,7]]"
+   },
+   {
+    "input": "root = [1]",
+    "output": "[[1]]"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree BFS (level order)",
+   "structure": "Queue",
+   "idea": "Process the tree one level at a time with a queue.",
+   "cue": "\"level by level\", \"right side view\", or the nearest node"
+  },
+  "clue": "values level by level",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Breadth-first search naturally visits a tree in depth order, and queue length boundaries separate one level from the next.",
+  "hints": [
+   "Use a queue instead of recursion if you want to process by level.",
+   "At the start of each level, note the queue size.",
+   "Process exactly that many nodes to build one level."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "binary-tree-maximum-path-sum": {
+  "statement": "Return the maximum path sum of any non-empty path in the binary tree.",
+  "examples": [
+   {
+    "input": "root = [1,2,3]",
+    "output": "6"
+   },
+   {
+    "input": "root = [-10,9,20,null,null,15,7]",
+    "output": "42"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree DFS (recursion)",
+   "structure": "Binary tree",
+   "idea": "Let each subtree return a summary; combine left and right at the node.",
+   "cue": "height, depth, paths, or \"for every node, check …\""
+  },
+  "clue": "largest sum along any path",
+  "timeO": "O(n)",
+  "spaceO": "O(h)",
+  "explanation": "Tree DP separates two ideas: the best path anywhere in the subtree, and the best upward gain the current node can contribute to its parent.",
+  "hints": [
+   "A path can bend at one node and use both left and right branches only there.",
+   "When returning to a parent, you can extend through only one child.",
+   "Ignore negative branch gains with max(0, gain)."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "binary-tree-right-side-view": {
+  "statement": "Return the values of the nodes visible when looking at the tree from the right side.",
+  "examples": [
+   {
+    "input": "root = [1,2,3,null,5,null,4]",
+    "output": "[1,3,4]"
+   },
+   {
+    "input": "root = [1,2,3,4,null,null,null,5]",
+    "output": "[1,3,4,5]"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree BFS (level order)",
+   "structure": "Queue",
+   "idea": "Process the tree one level at a time with a queue.",
+   "cue": "\"level by level\", \"right side view\", or the nearest node"
+  },
+  "clue": "the last node on every level",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Right-side visibility is a per-level question, so either BFS level boundaries or right-first DFS can capture the visible node at each depth.",
+  "hints": [
+   "Only one node per depth is visible from the right.",
+   "With BFS, that is the last node processed at each level.",
+   "With DFS, visit right children before left children."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "burst-balloons": {
+  "statement": "Return the maximum coins you can collect by bursting balloons, where bursting i earns nums[left] * nums[i] * nums[right].",
+  "examples": [
+   {
+    "input": "nums = [3,1,5,8]",
+    "output": "167"
+   },
+   {
+    "input": "nums = [1,5]",
+    "output": "10"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "best order to burst balloons (interval DP)",
+  "timeO": "O(n^3)",
+  "spaceO": "O(n^2)",
+  "explanation": "Interval DP works by fixing the last action in a range, which makes the two remaining sides independent.",
+  "hints": [
+   "Choosing the first balloon is hard because neighbors keep changing.",
+   "Instead, choose the last balloon burst inside an interval.",
+   "Then the interval splits into independent left and right subproblems."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "car-fleet": {
+  "statement": "Return the number of car fleets that will arrive at the destination.",
+  "examples": [
+   {
+    "input": "target = 12, position = [10,8,0,5,3], speed = [2,4,1,1,3]",
+    "output": "3"
+   },
+   {
+    "input": "target = 10, position = [3], speed = [3]",
+    "output": "1"
+   }
+  ],
+  "invariant": "the stack top is always the next thing that must match or resolve",
+  "technique": {
+   "name": "Monotonic stack",
+   "structure": "Stack of indexes",
+   "idea": "Pop everything the new item beats; each pop answers that item's question.",
+   "cue": "\"next greater/warmer/smaller element\" or the largest rectangle"
+  },
+  "clue": "cars catch up and merge into fleets",
+  "timeO": "O(n log n)",
+  "spaceO": "O(n)",
+  "explanation": "A stack of arrival times models fleets: only cars with strictly larger time form a new fleet, while smaller or equal times merge with the fleet ahead.",
+  "hints": [
+   "Sort cars by position from closest to target to farthest.",
+   "Convert each car into the time it needs to reach the target.",
+   "A car that reaches no later than the fleet ahead merges into it."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "cheapest-flights-within-k-stops": {
+  "statement": "Return the cheapest price from src to dst with at most k stops, or -1 if no such route exists.",
+  "examples": [
+   {
+    "input": "n = 4, flights = [[0,1,100],[1,2,100],[2,3,200],[0,2,500]], src = 0, dst = 3, k = 1",
+    "output": "700"
+   },
+   {
+    "input": "n = 3, flights = [[0,1,100],[1,2,100],[0,2,500]], src = 0, dst = 2, k = 1",
+    "output": "200"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Bellman-Ford with a step limit",
+   "structure": "Distance array per round",
+   "idea": "Each round allows one more edge; k + 1 rounds allow k stops.",
+   "cue": "cheapest path with at most k stops"
+  },
+  "clue": "cheapest price with at most k stops",
+  "timeO": "O(k * E)",
+  "spaceO": "O(V + E)",
+  "explanation": "Bounded relaxation works because the stop limit caps path length, so each round only uses results from the previous number of flights.",
+  "hints": [
+   "A cheapest path with a stop limit is not a plain shortest-path problem.",
+   "You need to track both current cost and how many edges have been used.",
+   "Relax edges level by level for at most k + 1 flights."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "climbing-stairs": {
+  "statement": "Return the number of distinct ways to reach the top if you can climb 1 or 2 steps at a time.",
+  "examples": [
+   {
+    "input": "n = 2",
+    "output": "2"
+   },
+   {
+    "input": "n = 3",
+    "output": "3"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "ways to climb using 1 or 2 steps",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "This is 1-D DP because each position stores the number of ways to reach it based on smaller subproblems.",
+  "hints": [
+   "To reach step i, you must come from step i - 1 or step i - 2.",
+   "That means the answer follows a Fibonacci-like recurrence.",
+   "You only need the previous two values at each step."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "clone-graph": {
+  "statement": "You get node 1 of a connected undirected graph. Each Node has val and neighbors (an array of Nodes). Return a deep copy of the whole graph: new nodes only, with the same values and neighbour order. In tests the graph is written as an adjacency list for nodes 1..n.",
+  "examples": [
+   {
+    "input": "adjList = [[2,4],[1,3],[2,4],[1,3]]",
+    "output": "[[2,4],[1,3],[2,4],[1,3]]"
+   },
+   {
+    "input": "adjList = [[]]",
+    "output": "[[]]"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Graph traversal (DFS/BFS)",
+   "structure": "Adjacency list + visited map",
+   "idea": "Visit every reachable node once, keeping a map from original to visited.",
+   "cue": "copying a graph or exploring an implicit graph of states"
+  },
+  "clue": "deep copy a connected graph",
+  "timeO": "O(V + E)",
+  "spaceO": "O(V)",
+  "explanation": "Graph cloning is graph traversal plus memoization: each original node maps to exactly one clone.",
+  "hints": [
+   "If you revisit a node during traversal, you should return the already-created copy.",
+   "Use a map from original node id to cloned node.",
+   "Clone neighbors recursively or iteratively after creating the current copy."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "coin-change": {
+  "statement": "Return the fewest number of coins needed to make up the exact amount, or -1 if impossible.",
+  "examples": [
+   {
+    "input": "coins = [1,2,5], amount = 11",
+    "output": "3"
+   },
+   {
+    "input": "coins = [2], amount = 3",
+    "output": "-1"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "fewest coins to make an amount",
+  "timeO": "O(amount * coins.length)",
+  "spaceO": "O(amount)",
+  "explanation": "Bottom-up DP works because the minimum coins for a target amount depends on smaller amounts already computed.",
+  "hints": [
+   "Build answers for smaller amounts first.",
+   "For each amount, try taking each coin as the last coin used.",
+   "If amount a - coin is solvable, then a may be solvable too."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "coin-change-ii": {
+  "statement": "Return the number of distinct combinations that make up the target amount.",
+  "examples": [
+   {
+    "input": "amount = 5, coins = [1,2,5]",
+    "output": "4"
+   },
+   {
+    "input": "amount = 3, coins = [2]",
+    "output": "0"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "number of coin combinations for an amount",
+  "timeO": "O(amount * coins.length)",
+  "spaceO": "O(amount)",
+  "explanation": "This DP builds combination counts by deciding how many times each coin can contribute to each amount without counting different orders separately.",
+  "hints": [
+   "This asks for counting combinations, not minimizing coins.",
+   "Process coins one at a time so order does not create duplicate combinations.",
+   "Let dp[a] represent how many combinations can form amount a."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "combination-sum": {
+  "statement": "Return all unique combinations of candidates where the chosen numbers sum to target. You may reuse the same number unlimited times.",
+  "examples": [
+   {
+    "input": "candidates = [2,3,6,7], target = 7",
+    "output": "[[2,2,3],[7]]"
+   },
+   {
+    "input": "candidates = [2,3,5], target = 8",
+    "output": "[[2,2,2,2],[2,3,3],[3,5]]"
+   }
+  ],
+  "invariant": "the current path represents exactly the choices made so far",
+  "technique": {
+   "name": "Backtracking",
+   "structure": "Recursion + path",
+   "idea": "Choose, explore, un-choose; prune branches that cannot work.",
+   "cue": "\"all combinations / permutations / subsets / placements\""
+  },
+  "clue": "all combinations (with reuse) that hit a target",
+  "timeO": "Exponential",
+  "spaceO": "O(target)",
+  "explanation": "Backtracking works by exploring candidate reuse and pruning branches once the running total becomes impossible.",
+  "hints": [
+   "At each step, decide whether to use the current candidate again or move to the next one.",
+   "If the running sum exceeds target, stop exploring that branch.",
+   "If the running sum equals target, save the current combination."
+  ],
+  "pitfalls": [
+   "Undo every choice before trying the next branch.",
+   "Stop recursion exactly when a complete candidate is built.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "combination-sum-ii": {
+  "statement": "Return all unique combinations where the chosen numbers sum to target. Each number may be used at most once.",
+  "examples": [
+   {
+    "input": "candidates = [10,1,2,7,6,1,5], target = 8",
+    "output": "[[1,1,6],[1,2,5],[1,7],[2,6]]"
+   },
+   {
+    "input": "candidates = [2,5,2,1,2], target = 5",
+    "output": "[[1,2,2],[5]]"
+   }
+  ],
+  "invariant": "the current path represents exactly the choices made so far",
+  "technique": {
+   "name": "Backtracking",
+   "structure": "Recursion + path",
+   "idea": "Choose, explore, un-choose; prune branches that cannot work.",
+   "cue": "\"all combinations / permutations / subsets / placements\""
+  },
+  "clue": "combinations that hit a target, each number once",
+  "timeO": "Exponential",
+  "spaceO": "O(n)",
+  "explanation": "Backtracking explores combinations in sorted order while skipping duplicate branches and preventing reuse of the same index.",
+  "hints": [
+   "Sort first so duplicates are next to each other.",
+   "Each recursive call should move to the next index because numbers cannot be reused.",
+   "Skip repeated values at the same depth to avoid duplicate combinations."
+  ],
+  "pitfalls": [
+   "Undo every choice before trying the next branch.",
+   "Stop recursion exactly when a complete candidate is built.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "construct-binary-tree-from-preorder-and-inorder-traversal": {
+  "statement": "Reconstruct the binary tree from its preorder and inorder traversals.",
+  "examples": [
+   {
+    "input": "preorder = [3,9,20,15,7], inorder = [9,3,15,20,7]",
+    "output": "[3,9,20,null,null,15,7]"
+   },
+   {
+    "input": "preorder = [-1], inorder = [-1]",
+    "output": "[-1]"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree DFS (recursion)",
+   "structure": "Binary tree",
+   "idea": "Let each subtree return a summary; combine left and right at the node.",
+   "cue": "height, depth, paths, or \"for every node, check …\""
+  },
+  "clue": "rebuild a tree from two traversals",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Preorder identifies roots, while inorder identifies subtree boundaries, so the two traversals together uniquely reconstruct the tree.",
+  "hints": [
+   "The first value in preorder is always the root of the current subtree.",
+   "Find that root in inorder to determine how many nodes belong to the left subtree.",
+   "Recurse on left and right ranges instead of slicing arrays repeatedly."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "container-with-most-water": {
+  "statement": "Given an array of heights, return the maximum area of water a container can store.",
+  "examples": [
+   {
+    "input": "height = [1,8,6,2,5,4,8,3,7]",
+    "output": "49"
+   },
+   {
+    "input": "height = [1,1]",
+    "output": "1"
+   }
+  ],
+  "invariant": "each pointer move discards a region that cannot improve the answer",
+  "technique": {
+   "name": "Two pointers from both ends",
+   "structure": "Sorted array",
+   "idea": "Move the pointer whose move can still improve the answer; each move discards a region.",
+   "cue": "a sorted array, a palindrome, or a pair/triple with a target sum"
+  },
+  "clue": "pick two lines that hold the most water",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "Two pointers work because once the shorter wall is fixed, shrinking width cannot produce a better container unless that shorter wall changes.",
+  "hints": [
+   "Area depends on width and the shorter wall.",
+   "Start with the widest container.",
+   "Move the pointer at the shorter height."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "contains-duplicate": {
+  "statement": "Return true if any value appears at least twice in the array.",
+  "examples": [
+   {
+    "input": "nums = [1,2,3,1]",
+    "output": "true"
+   },
+   {
+    "input": "nums = [1,2,3,4]",
+    "output": "false"
+   }
+  ],
+  "invariant": "every stored key answers one future question in constant time",
+  "technique": {
+   "name": "Hash map lookup",
+   "structure": "Hash map / set",
+   "idea": "Remember what you have seen so each later question is answered in O(1).",
+   "cue": "find a pair, a complement, or a repeat without a second loop"
+  },
+  "clue": "has any value appeared before?",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Scan once, storing seen elements in a set. A repeat means a duplicate exists.",
+  "hints": [
+   "A set answers “have I seen this before?” quickly."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "copy-list-with-random-pointer": {
+  "statement": "You get the head of a linked list where each Node has val, next and random (random points to any node in the list, or null). Return the head of a deep copy: new nodes only, with next and random wired the same way. In tests the list is written as [val, index of random] pairs.",
+  "examples": [
+   {
+    "input": "head = [[7,null],[13,0],[11,4],[10,2],[1,0]]",
+    "output": "[[7,null],[13,0],[11,4],[10,2],[1,0]] (built from new nodes)"
+   },
+   {
+    "input": "head = [[1,1],[2,1]]",
+    "output": "[[1,1],[2,1]] (built from new nodes)"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Hash map plus linked list",
+   "structure": "Hash map + doubly linked list",
+   "idea": "The map finds a node in O(1); the list keeps order for O(1) moves.",
+   "cue": "O(1) get and put with an eviction order, or copying linked nodes"
+  },
+  "clue": "deep copy nodes that point anywhere",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "The challenge is preserving two pointer relationships at once, which is why copying structure first and reconnecting references second works cleanly.",
+  "hints": [
+   "Each original node needs its own new clone node.",
+   "A map from old node index to new node index helps wire random pointers.",
+   "Make sure the copied random pointers never reference original nodes."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "count-good-nodes-in-binary-tree": {
+  "statement": "Return the number of good nodes in the binary tree.",
+  "examples": [
+   {
+    "input": "root = [3,1,4,3,null,1,5]",
+    "output": "4"
+   },
+   {
+    "input": "root = [3,3,null,4,2]",
+    "output": "3"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree DFS (recursion)",
+   "structure": "Binary tree",
+   "idea": "Let each subtree return a summary; combine left and right at the node.",
+   "cue": "height, depth, paths, or \"for every node, check …\""
+  },
+  "clue": "nodes not smaller than anything above them",
+  "timeO": "O(n)",
+  "spaceO": "O(h)",
+  "explanation": "This is a path-state DFS: each recursive call carries the best value seen so far and uses it to classify the current node.",
+  "hints": [
+   "A node is good if its value is at least the maximum seen on the path from the root.",
+   "Pass the path maximum down during DFS.",
+   "Update the path maximum before recursing into children."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "counting-bits": {
+  "statement": "Return an array where output[i] is the number of 1 bits in the binary representation of i.",
+  "examples": [
+   {
+    "input": "n = 2",
+    "output": "[0,1,1]"
+   },
+   {
+    "input": "n = 5",
+    "output": "[0,1,1,2,1,2]"
+   }
+  ],
+  "invariant": "each bit position keeps its independent meaning",
+  "technique": {
+   "name": "Bit manipulation",
+   "structure": "Integer bits",
+   "idea": "XOR cancels pairs; n & (n − 1) drops the lowest set bit; shifts read bits.",
+   "cue": "pairs cancel, count/reverse bits, or add without +"
+  },
+  "clue": "set-bit counts for every number up to n",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "This uses a simple recurrence on bits: the count for i equals the count for i without its last bit, plus that last bit itself.",
+  "hints": [
+   "Removing the last bit of i is the same as shifting right by one.",
+   "The dropped last bit contributes either 0 or 1.",
+   "So the answer for i can be built from a smaller answer already computed."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "course-schedule": {
+  "statement": "Return true if it is possible to finish all courses given the prerequisite pairs.",
+  "examples": [
+   {
+    "input": "numCourses = 2, prerequisites = [[1,0]]",
+    "output": "true"
+   },
+   {
+    "input": "numCourses = 2, prerequisites = [[1,0],[0,1]]",
+    "output": "false"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Topological sort",
+   "structure": "Graph + in-degree queue",
+   "idea": "Repeatedly take a node with no remaining prerequisites; leftovers mean a cycle.",
+   "cue": "prerequisites, ordering constraints, or \"is there a valid order?\""
+  },
+  "clue": "can every course be taken given prerequisites?",
+  "timeO": "O(V + E)",
+  "spaceO": "O(V + E)",
+  "explanation": "This is directed cycle detection in a prerequisite graph, where a cycle means no valid course ordering exists.",
+  "hints": [
+   "A cycle in prerequisites makes completion impossible.",
+   "Use DFS state tracking or topological sorting to detect cycles.",
+   "Visited and current-path states should be tracked separately."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "course-schedule-ii": {
+  "statement": "Return any valid ordering of courses that satisfies the prerequisite constraints, or an empty array if impossible.",
+  "examples": [
+   {
+    "input": "numCourses = 2, prerequisites = [[1,0]]",
+    "output": "[0,1]"
+   },
+   {
+    "input": "numCourses = 4, prerequisites = [[1,0],[2,0],[3,1],[3,2]]",
+    "output": "[0,1,2,3]"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Topological sort",
+   "structure": "Graph + in-degree queue",
+   "idea": "Repeatedly take a node with no remaining prerequisites; leftovers mean a cycle.",
+   "cue": "prerequisites, ordering constraints, or \"is there a valid order?\""
+  },
+  "clue": "an order that respects prerequisites",
+  "timeO": "O(V + E)",
+  "spaceO": "O(V + E)",
+  "explanation": "Topological sort produces a valid dependency order in a directed acyclic graph and fails when a cycle blocks completion.",
+  "hints": [
+   "This is topological sorting on the prerequisite graph.",
+   "Courses with no remaining prerequisites can be taken first.",
+   "If you cannot process all courses, a cycle exists."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "daily-temperatures": {
+  "statement": "For each day, return how many days you would have to wait until a warmer temperature.",
+  "examples": [
+   {
+    "input": "temperatures = [73,74,75,71,69,72,76,73]",
+    "output": "[1,1,4,2,1,1,0,0]"
+   },
+   {
+    "input": "temperatures = [30,40,50,60]",
+    "output": "[1,1,1,0]"
+   }
+  ],
+  "invariant": "the stack top is always the next thing that must match or resolve",
+  "technique": {
+   "name": "Monotonic stack",
+   "structure": "Stack of indexes",
+   "idea": "Pop everything the new item beats; each pop answers that item's question.",
+   "cue": "\"next greater/warmer/smaller element\" or the largest rectangle"
+  },
+  "clue": "days until a warmer temperature",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "A monotonic stack stores unresolved days in decreasing temperature order, letting each index be pushed and popped at most once.",
+  "hints": [
+   "Keep indices of days that have not yet found a warmer future day.",
+   "When the current temperature is warmer, resolve as many previous days as possible.",
+   "A decreasing stack of temperatures makes this efficient."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "decode-ways": {
+  "statement": "Return the number of ways to decode a string of digits into letters.",
+  "examples": [
+   {
+    "input": "s = \"12\"",
+    "output": "2"
+   },
+   {
+    "input": "s = \"226\"",
+    "output": "3"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "ways to decode digits into letters",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "This 1-D DP counts how many valid decodings exist from each index using one-step and two-step transitions.",
+  "hints": [
+   "A single nonzero digit can always form one letter.",
+   "A two-digit number from 10 to 26 can also form one letter.",
+   "Work backward and count valid decodings from each position."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "design-add-and-search-words-data-structure": {
+  "statement": "Design a data structure that supports adding words and searching with . wildcard matches.",
+  "examples": [
+   {
+    "input": "addWord(\"bad\"), addWord(\"dad\"), addWord(\"mad\"), search(\"pad\"), search(\"bad\"), search(\".ad\"), search(\"b..\")",
+    "output": "false, true, true, true"
+   },
+   {
+    "input": "addWord(\"a\"), addWord(\"ab\"), search(\"a.\"), search(\".\")",
+    "output": "true, true"
+   }
+  ],
+  "invariant": "the path from root to node spells the prefix currently matched",
+  "technique": {
+   "name": "Trie",
+   "structure": "Trie (prefix tree)",
+   "idea": "Share prefixes; each path from the root spells a prefix.",
+   "cue": "prefix queries, wildcard search, or many words on one board"
+  },
+  "clue": "search with \".\" wildcards",
+  "timeO": "O(n) add, O(26^n) worst-case search",
+  "spaceO": "O(t)",
+  "explanation": "The trie handles fixed characters directly, while DFS handles wildcard positions by exploring all valid child branches.",
+  "hints": [
+   "A normal trie insert still works for addWord.",
+   "The wildcard . means you may need to try every child at that position.",
+   "That branching is easiest to write with DFS."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "design-twitter": {
+  "statement": "Design a simplified Twitter with posting, following, unfollowing, and retrieving the 10 most recent tweets in the news feed.",
+  "examples": [
+   {
+    "input": "postTweet(1,10), postTweet(2,20), getNewsFeed(1), follow(1,2), getNewsFeed(1)",
+    "output": "[10], [20,10]"
+   },
+   {
+    "input": "unfollow(1,2), getNewsFeed(1)",
+    "output": "[10]"
+   }
+  ],
+  "invariant": "the root always holds the highest-priority item for the operation",
+  "technique": {
+   "name": "Heap for top-k / next best",
+   "structure": "Heap (priority queue)",
+   "idea": "Keep only the k best, or always pop the most urgent item next.",
+   "cue": "\"k largest / closest\", repeatedly take the biggest, or a stream"
+  },
+  "clue": "the 10 most recent tweets across followees",
+  "timeO": "O(log n) post, O(F log F) feed",
+  "spaceO": "O(U + T)",
+  "explanation": "This is a k-way merge of tweet timelines, where a heap always exposes the next most recent candidate across followed users.",
+  "hints": [
+   "Each user needs their own tweet history.",
+   "The feed should include the user and all followed users.",
+   "A heap helps repeatedly select the next most recent tweet across many sorted tweet lists."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "detect-squares": {
+  "statement": "Design a data structure that supports adding points and counting axis-aligned squares formed with a query point.",
+  "examples": [
+   {
+    "input": "ops = [\"DetectSquares\",\"add\",\"add\",\"add\",\"count\",\"count\"], args = [[],[[3,10]],[[11,2]],[[3,2]],[[11,10]],[[14,8]]]",
+    "output": "[null,null,null,null,1,0]"
+   }
+  ],
+  "invariant": "each calculation preserves the mathematical definition",
+  "technique": {
+   "name": "Hash map lookup",
+   "structure": "Hash map / set",
+   "idea": "Remember what you have seen so each later question is answered in O(1).",
+   "cue": "find a pair, a complement, or a repeat without a second loop"
+  },
+  "clue": "count axis-aligned squares with a query point",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Axis-aligned squares are determined by a query point and a valid diagonal point, while frequency counts handle duplicates correctly.",
+  "hints": [
+   "Duplicate points matter, so store point counts rather than only unique points.",
+   "For a query point, another point can be a diagonal corner only if both x and y differ and the absolute differences match.",
+   "Once a diagonal is chosen, the other two corners are forced."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "diameter-of-binary-tree": {
+  "statement": "Return the length of the longest path between any two nodes in a binary tree.",
+  "examples": [
+   {
+    "input": "root = [1,2,3,4,5]",
+    "output": "3"
+   },
+   {
+    "input": "root = [1,2]",
+    "output": "1"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree DFS (recursion)",
+   "structure": "Binary tree",
+   "idea": "Let each subtree return a summary; combine left and right at the node.",
+   "cue": "height, depth, paths, or \"for every node, check …\""
+  },
+  "clue": "longest path between any two nodes",
+  "timeO": "O(n)",
+  "spaceO": "O(h)",
+  "explanation": "A single DFS can compute subtree heights and update the best diameter at each node using left height plus right height.",
+  "hints": [
+   "The longest path through a node uses the height of its left subtree plus the height of its right subtree.",
+   "Use DFS to compute heights bottom-up.",
+   "Track the maximum diameter seen so far during traversal."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "distinct-subsequences": {
+  "statement": "Return the number of distinct subsequences of s that equal t.",
+  "examples": [
+   {
+    "input": "s = \"rabbbit\", t = \"rabbit\"",
+    "output": "3"
+   },
+   {
+    "input": "s = \"babgbag\", t = \"bag\"",
+    "output": "5"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "ways s contains t as a subsequence",
+  "timeO": "O(m * n)",
+  "spaceO": "O(m * n)",
+  "explanation": "This 2-D DP counts how many ways suffixes of s can form suffixes of t by combining skip and match transitions.",
+  "hints": [
+   "At each character in s, you can skip it or use it if it matches the next needed character in t.",
+   "That creates two branches when characters match.",
+   "Store answers for each pair of indices in s and t."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "edit-distance": {
+  "statement": "Return the minimum number of operations required to convert word1 into word2.",
+  "examples": [
+   {
+    "input": "word1 = \"horse\", word2 = \"ros\"",
+    "output": "3"
+   },
+   {
+    "input": "word1 = \"intention\", word2 = \"execution\"",
+    "output": "5"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "fewest insert/delete/replace operations",
+  "timeO": "O(m * n)",
+  "spaceO": "O(m * n)",
+  "explanation": "This 2-D DP computes the minimum transformation cost for every pair of suffixes from the two words.",
+  "hints": [
+   "If characters match, move diagonally with no extra cost.",
+   "If they differ, try insert, delete, and replace.",
+   "Take the minimum of those three operations plus one."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "encode-decode-strings": {
+  "statement": "Write encode(strs), which turns a list of strings into one string, and decode(str), which turns that string back into the original list. Strings may contain any character, including your separator. The two functions run in separate programs, so only the encoded string can carry the data.",
+  "examples": [
+   {
+    "input": "strs = [\"neet\",\"code\",\"love\"]",
+    "output": "decode(encode(strs)) = [\"neet\",\"code\",\"love\"]"
+   },
+   {
+    "input": "strs = [\"#\",\"4#\",\"\"]",
+    "output": "decode(encode(strs)) = [\"#\",\"4#\",\"\"]"
+   }
+  ],
+  "invariant": "every stored key answers one future question in constant time",
+  "technique": {
+   "name": "Math / simulation",
+   "structure": "Matrix or digits",
+   "idea": "Find the formula or simulate the process carefully.",
+   "cue": "matrices, digits, or a process described step by step"
+  },
+  "clue": "one string that can be split back exactly",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Length-prefix encoding avoids ambiguity even when strings contain separators.",
+  "hints": [
+   "Store length first, then a delimiter, then the string body."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "evaluate-reverse-polish-notation": {
+  "statement": "Evaluate the value of an arithmetic expression in Reverse Polish Notation.",
+  "examples": [
+   {
+    "input": "tokens = [\"2\",\"1\",\"+\",\"3\",\"*\"]",
+    "output": "9"
+   },
+   {
+    "input": "tokens = [\"4\",\"13\",\"5\",\"/\",\"+\"]",
+    "output": "6"
+   }
+  ],
+  "invariant": "the stack top is always the next thing that must match or resolve",
+  "technique": {
+   "name": "Stack",
+   "structure": "Stack",
+   "idea": "The most recent unresolved item is the next one to match or evaluate.",
+   "cue": "matching brackets, nested structure, or evaluating an expression"
+  },
+  "clue": "operators apply to the two most recent numbers",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "RPN is evaluated naturally with a stack because each operator uses the most recently seen unresolved operands.",
+  "hints": [
+   "Push numbers onto the stack.",
+   "When you see an operator, pop the top two numbers in the correct order.",
+   "Push the computed result back onto the stack."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "find-median-from-data-stream": {
+  "statement": "Design a data structure that supports adding numbers and finding the current median.",
+  "examples": [
+   {
+    "input": "addNum(1), addNum(2), findMedian(), addNum(3), findMedian()",
+    "output": "[1.5, 2]"
+   },
+   {
+    "input": "addNum(5), findMedian(), addNum(10), findMedian()",
+    "output": "[5, 7.5]"
+   }
+  ],
+  "invariant": "the root always holds the highest-priority item for the operation",
+  "technique": {
+   "name": "Two heaps",
+   "structure": "Max-heap + min-heap",
+   "idea": "Split values into a lower and upper half kept balanced; the median sits at the tops.",
+   "cue": "a running median"
+  },
+  "clue": "running median of a stream",
+  "timeO": "O(log n) per add",
+  "spaceO": "O(n)",
+  "explanation": "Two heaps split the stream around the median: one heap owns the lower half and one owns the upper half.",
+  "hints": [
+   "Keep the smaller half in a max-heap and the larger half in a min-heap.",
+   "Rebalance so the heaps differ in size by at most one.",
+   "The median comes from the heap tops."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "find-minimum-in-rotated-sorted-array": {
+  "statement": "Return the minimum element in a rotated sorted array of unique elements.",
+  "examples": [
+   {
+    "input": "nums = [3,4,5,1,2]",
+    "output": "1"
+   },
+   {
+    "input": "nums = [4,5,6,7,0,1,2]",
+    "output": "0"
+   }
+  ],
+  "invariant": "the answer, if it exists, stays inside the active boundary",
+  "technique": {
+   "name": "Binary search",
+   "structure": "Sorted range",
+   "idea": "Each comparison keeps only the half that can still hold the answer.",
+   "cue": "a sorted (or rotated sorted) array and an O(log n) requirement"
+  },
+  "clue": "rotated sorted array, find the smallest",
+  "timeO": "O(log n)",
+  "spaceO": "O(1)",
+  "explanation": "Binary search works because the rotation creates one sorted side and one side containing the pivot, which is enough to discard half the space each step.",
+  "hints": [
+   "Compare the middle element with the right boundary.",
+   "If middle is larger than right, the minimum must be to the right.",
+   "Otherwise the minimum is at middle or to the left."
+  ],
+  "pitfalls": [
+   "Keep the search boundary invariant clear.",
+   "Update left and right so the loop always shrinks.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "find-the-duplicate-number": {
+  "statement": "Given an array containing n + 1 integers where each integer is in the range 1 to n, return the repeated number without modifying the array.",
+  "examples": [
+   {
+    "input": "nums = [1,3,4,2,2]",
+    "output": "2"
+   },
+   {
+    "input": "nums = [3,1,3,4,2]",
+    "output": "3"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Fast and slow pointers",
+   "structure": "Linked list (or index chain)",
+   "idea": "A pointer moving twice as fast meets the slow one inside a cycle.",
+   "cue": "cycle detection, the middle of a list, or a duplicate in O(1) space"
+  },
+  "clue": "find the duplicate with O(1) extra space, without changing the array",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "Floyd cycle detection works because nums[i] points to another index, and the repeated value creates the entry point of a cycle.",
+  "hints": [
+   "Treat each value as a pointer to the next index.",
+   "The duplicate creates a cycle in this implicit linked list.",
+   "Use slow and fast pointers to find the cycle entrance."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "gas-station": {
+  "statement": "Return the starting gas station index if you can complete the circuit once, otherwise return -1.",
+  "examples": [
+   {
+    "input": "gas = [1,2,3,4,5], cost = [3,4,5,1,2]",
+    "output": "3"
+   },
+   {
+    "input": "gas = [2,3,4], cost = [3,4,3]",
+    "output": "-1"
+   }
+  ],
+  "invariant": "after each choice, an optimal answer is still reachable",
+  "technique": {
+   "name": "Greedy choice",
+   "structure": "Running variables (often after sorting)",
+   "idea": "Make the locally best move; prove it never hurts later choices.",
+   "cue": "a single pass where the best local move is safe"
+  },
+  "clue": "a start from which the full circuit is possible",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "The greedy idea is that any segment that leaves you with negative fuel cannot contain a valid starting station, so you skip the whole segment at once.",
+  "hints": [
+   "If total gas is less than total cost, no solution exists.",
+   "Track the running surplus while scanning stations from left to right.",
+   "When surplus drops below zero, reset the candidate start to the next station."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "generate-parentheses": {
+  "statement": "Generate all combinations of n pairs of well-formed parentheses.",
+  "examples": [
+   {
+    "input": "n = 3",
+    "output": "[\"((()))\",\"(()())\",\"(())()\",\"()(())\",\"()()()\"]"
+   },
+   {
+    "input": "n = 1",
+    "output": "[\"()\"]"
+   }
+  ],
+  "invariant": "the stack top is always the next thing that must match or resolve",
+  "technique": {
+   "name": "Backtracking",
+   "structure": "Recursion + path",
+   "idea": "Choose, explore, un-choose; prune branches that cannot work.",
+   "cue": "\"all combinations / permutations / subsets / placements\""
+  },
+  "clue": "all valid strings of n pairs",
+  "timeO": "O(4^n / sqrt(n))",
+  "spaceO": "O(n)",
+  "explanation": "The partial expression must stay balanced like stack state: closes can never exceed opens, and total opens is limited by n.",
+  "hints": [
+   "You can add an opening parenthesis if you still have some left.",
+   "You can add a closing parenthesis only if it does not break validity.",
+   "Build the string step by step and backtrack."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "graph-valid-tree": {
+  "statement": "Return true if the undirected graph is a valid tree.",
+  "examples": [
+   {
+    "input": "n = 5, edges = [[0,1],[0,2],[0,3],[1,4]]",
+    "output": "true"
+   },
+   {
+    "input": "n = 5, edges = [[0,1],[1,2],[2,3],[1,3],[1,4]]",
+    "output": "false"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Union-Find",
+   "structure": "Disjoint-set forest",
+   "idea": "Merge components as edges arrive; an edge inside one component closes a cycle.",
+   "cue": "connected components, cycles in an undirected graph, or \"is it a tree?\""
+  },
+  "clue": "connected and without a cycle?",
+  "timeO": "O(n + e)",
+  "spaceO": "O(n + e)",
+  "explanation": "An undirected graph is a tree exactly when it is connected and acyclic, which can be verified with traversal after an edge-count check.",
+  "hints": [
+   "A valid tree cannot contain a cycle.",
+   "A valid tree must also connect all nodes.",
+   "The edge-count shortcut n - 1 is a strong early check."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "group-anagrams": {
+  "statement": "Group the anagrams together. You may return the answer in any order.",
+  "examples": [
+   {
+    "input": "[\"eat\",\"tea\",\"tan\",\"ate\",\"nat\",\"bat\"]",
+    "output": "[[\"eat\",\"tea\",\"ate\"],[\"tan\",\"nat\"],[\"bat\"]]"
+   }
+  ],
+  "invariant": "every stored key answers one future question in constant time",
+  "technique": {
+   "name": "Frequency counting",
+   "structure": "Hash map of counts",
+   "idea": "Two things match when their counts match; buckets of counts give top-k in O(n).",
+   "cue": "anagrams, \"most frequent\", or comparing letter counts"
+  },
+  "clue": "group words that use the same letters",
+  "timeO": "O(n * k log k)",
+  "spaceO": "O(n * k)",
+  "explanation": "Use a hash map from a canonical key to the list of strings belonging to that group.",
+  "hints": [
+   "Anagrams share the same sorted-letter signature."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "hand-of-straights": {
+  "statement": "Return true if the hand can be rearranged into groups of size groupSize made of consecutive cards.",
+  "examples": [
+   {
+    "input": "hand = [1,2,3,6,2,3,4,7,8], groupSize = 3",
+    "output": "true"
+   },
+   {
+    "input": "hand = [1,2,3,4,5], groupSize = 4",
+    "output": "false"
+   }
+  ],
+  "invariant": "after each choice, an optimal answer is still reachable",
+  "technique": {
+   "name": "Greedy choice",
+   "structure": "Running variables (often after sorting)",
+   "idea": "Make the locally best move; prove it never hurts later choices.",
+   "cue": "a single pass where the best local move is safe"
+  },
+  "clue": "split cards into runs of consecutive values",
+  "timeO": "O(n log n)",
+  "spaceO": "O(n)",
+  "explanation": "The greedy rule is forced: the smallest remaining card must begin a consecutive group, so sorting plus counting determines feasibility.",
+  "hints": [
+   "If the total number of cards is not divisible by groupSize, return false immediately.",
+   "Use a frequency map to track available cards.",
+   "Always try to build groups starting from the smallest unused card."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "happy-number": {
+  "statement": "Return true if repeatedly replacing the number with the sum of the squares of its digits eventually reaches 1.",
+  "examples": [
+   {
+    "input": "n = 19",
+    "output": "true"
+   },
+   {
+    "input": "n = 2",
+    "output": "false"
+   }
+  ],
+  "invariant": "each calculation preserves the mathematical definition",
+  "technique": {
+   "name": "Fast and slow pointers",
+   "structure": "Linked list (or index chain)",
+   "idea": "A pointer moving twice as fast meets the slow one inside a cycle.",
+   "cue": "cycle detection, the middle of a list, or a duplicate in O(1) space"
+  },
+  "clue": "does the digit-square process reach 1 or loop?",
+  "timeO": "O(log n)",
+  "spaceO": "O(log n)",
+  "explanation": "The process defines a sequence of numbers, and the answer depends on whether that sequence reaches 1 before repeating.",
+  "hints": [
+   "Define a helper that computes the sum of squared digits.",
+   "If the process does not reach 1, it must enter a cycle.",
+   "A set of seen values can detect that cycle."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "house-robber": {
+  "statement": "Return the maximum amount of money you can rob without robbing two adjacent houses.",
+  "examples": [
+   {
+    "input": "nums = [1,2,3,1]",
+    "output": "4"
+   },
+   {
+    "input": "nums = [2,7,9,3,1]",
+    "output": "12"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "best total without taking neighbours",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "This is linear DP over houses, where each state is the best profit achievable up to that index.",
+  "hints": [
+   "At each house, choose between skipping it or robbing it.",
+   "If you rob house i, you cannot use house i - 1.",
+   "Track the best answer up to the previous house and the house before that."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "house-robber-ii": {
+  "statement": "Return the maximum amount of money you can rob when houses are arranged in a circle.",
+  "examples": [
+   {
+    "input": "nums = [3,4,3]",
+    "output": "4"
+   },
+   {
+    "input": "nums = [2,9,8,3,6]",
+    "output": "15"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "same, but the houses form a circle",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "The circular version reduces to two standard House Robber passes: one excluding the first house and one excluding the last.",
+  "hints": [
+   "The first and last houses are adjacent now.",
+   "That means you cannot include both in the same plan.",
+   "Solve two linear subproblems and take the larger answer."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "implement-trie-prefix-tree": {
+  "statement": "Implement a trie with insert, search, and startsWith operations.",
+  "examples": [
+   {
+    "input": "insert(\"apple\"), search(\"apple\"), search(\"app\"), startsWith(\"app\"), insert(\"app\"), search(\"app\")",
+    "output": "true, false, true, true"
+   },
+   {
+    "input": "insert(\"dog\"), startsWith(\"do\"), search(\"do\")",
+    "output": "true, false"
+   }
+  ],
+  "invariant": "the path from root to node spells the prefix currently matched",
+  "technique": {
+   "name": "Trie",
+   "structure": "Trie (prefix tree)",
+   "idea": "Share prefixes; each path from the root spells a prefix.",
+   "cue": "prefix queries, wildcard search, or many words on one board"
+  },
+  "clue": "insert words and answer prefix queries",
+  "timeO": "O(n) per operation",
+  "spaceO": "O(t)",
+  "explanation": "A trie stores strings along character paths, which makes exact-word and prefix queries proportional only to the query length.",
+  "hints": [
+   "Each node should map characters to child nodes.",
+   "You also need a flag to mark the end of a complete word.",
+   "Prefix lookup is like search, but it does not require the end-of-word flag."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "insert-interval": {
+  "statement": "Insert a new interval into a sorted non-overlapping list and merge if necessary.",
+  "examples": [
+   {
+    "input": "intervals = [[1,3],[6,9]], newInterval = [2,5]",
+    "output": "[[1,5],[6,9]]"
+   },
+   {
+    "input": "intervals = [[1,2],[3,5],[6,7],[8,10],[12,16]], newInterval = [4,8]",
+    "output": "[[1,2],[3,10],[12,16]]"
+   }
+  ],
+  "invariant": "processed intervals are already in their final relationship",
+  "technique": {
+   "name": "Sort intervals and sweep",
+   "structure": "Sorted intervals (+ heap)",
+   "idea": "Sort by start (or end) and compare each interval with the last one kept.",
+   "cue": "meetings, overlaps, merging or covering ranges"
+  },
+  "clue": "insert into sorted, non-overlapping intervals",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Because the input intervals are already sorted and disjoint, one linear scan can separate before, overlap, and after regions cleanly.",
+  "hints": [
+   "Intervals completely before the new one can be appended directly.",
+   "Intervals overlapping the new one should be merged into a single interval.",
+   "Intervals completely after the merged result can be appended afterward."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "interleaving-string": {
+  "statement": "Return true if s3 is formed by interleaving s1 and s2 while preserving the order of characters in each string.",
+  "examples": [
+   {
+    "input": "s1 = \"aabcc\", s2 = \"dbbca\", s3 = \"aadbbcbcac\"",
+    "output": "true"
+   },
+   {
+    "input": "s1 = \"aabcc\", s2 = \"dbbca\", s3 = \"aadbbbaccc\"",
+    "output": "false"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "can s3 be woven from s1 and s2?",
+  "timeO": "O(m * n)",
+  "spaceO": "O(m * n)",
+  "explanation": "This DP checks whether each pair of prefix lengths from s1 and s2 can form the corresponding prefix of s3.",
+  "hints": [
+   "If lengths do not add up, the answer is immediately false.",
+   "A state is defined by how many characters have been used from s1 and s2.",
+   "From each state, try consuming the next matching character from s1 or s2."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "invert-binary-tree": {
+  "statement": "Invert a binary tree by swapping the left and right child of every node.",
+  "examples": [
+   {
+    "input": "root = [4,2,7,1,3,6,9]",
+    "output": "[4,7,2,9,6,3,1]"
+   },
+   {
+    "input": "root = [2,1,3]",
+    "output": "[2,3,1]"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree DFS (recursion)",
+   "structure": "Binary tree",
+   "idea": "Let each subtree return a summary; combine left and right at the node.",
+   "cue": "height, depth, paths, or \"for every node, check …\""
+  },
+  "clue": "mirror the tree",
+  "timeO": "O(n)",
+  "spaceO": "O(h)",
+  "explanation": "This is a direct recursive tree transformation: solve the same swap operation independently on each subtree.",
+  "hints": [
+   "At each node, swap the left and right subtree.",
+   "Then recursively invert each child subtree.",
+   "The null node is the base case."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "jump-game": {
+  "statement": "Return true if you can reach the last index starting from index 0.",
+  "examples": [
+   {
+    "input": "nums = [1,2,0,1,0]",
+    "output": "true"
+   },
+   {
+    "input": "nums = [1,2,1,0,1]",
+    "output": "false"
+   }
+  ],
+  "invariant": "after each choice, an optimal answer is still reachable",
+  "technique": {
+   "name": "Greedy choice",
+   "structure": "Running variables (often after sorting)",
+   "idea": "Make the locally best move; prove it never hurts later choices.",
+   "cue": "a single pass where the best local move is safe"
+  },
+  "clue": "can you reach the last index?",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "The greedy invariant is the leftmost position known to reach the end; scanning backward updates that target whenever a new position can reach it.",
+  "hints": [
+   "Think about which positions can reach the end.",
+   "Start from the goal and move backward.",
+   "If index i can reach the current goal, then i becomes the new goal."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "jump-game-ii": {
+  "statement": "Return the minimum number of jumps needed to reach the last index.",
+  "examples": [
+   {
+    "input": "nums = [2,3,1,1,4]",
+    "output": "2"
+   },
+   {
+    "input": "nums = [2,3,0,1,4]",
+    "output": "2"
+   }
+  ],
+  "invariant": "after each choice, an optimal answer is still reachable",
+  "technique": {
+   "name": "Greedy choice",
+   "structure": "Running variables (often after sorting)",
+   "idea": "Make the locally best move; prove it never hurts later choices.",
+   "cue": "a single pass where the best local move is safe"
+  },
+  "clue": "fewest jumps to the end",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "This greedy BFS-like layering finds the minimum jumps by processing all positions reachable in the current number of jumps before taking the next jump.",
+  "hints": [
+   "All positions reachable with the current jump count form a window.",
+   "Within that window, compute the farthest index reachable in one more jump.",
+   "When you finish scanning the window, commit one jump and move to the next window."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "k-closest-points-to-origin": {
+  "statement": "Return the k points closest to the origin.",
+  "examples": [
+   {
+    "input": "points = [[1,3],[-2,2]], k = 1",
+    "output": "[[-2,2]]"
+   },
+   {
+    "input": "points = [[3,3],[5,-1],[-2,4]], k = 2",
+    "output": "[[3,3],[-2,4]]"
+   }
+  ],
+  "invariant": "the root always holds the highest-priority item for the operation",
+  "technique": {
+   "name": "Heap for top-k / next best",
+   "structure": "Heap (priority queue)",
+   "idea": "Keep only the k best, or always pop the most urgent item next.",
+   "cue": "\"k largest / closest\", repeatedly take the biggest, or a stream"
+  },
+  "clue": "the k points nearest the origin",
+  "timeO": "O(n log k)",
+  "spaceO": "O(k)",
+  "explanation": "A bounded heap keeps only the best k candidates seen so far, which is more efficient than sorting everything when k is small.",
+  "hints": [
+   "Distance comparison does not need a square root.",
+   "You only need the closest k points, not a fully sorted list.",
+   "A heap can discard worse candidates as you go."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "koko-eating-bananas": {
+  "statement": "Return the minimum integer eating speed k such that Koko can finish all banana piles within h hours.",
+  "examples": [
+   {
+    "input": "piles = [3,6,7,11], h = 8",
+    "output": "4"
+   },
+   {
+    "input": "piles = [30,11,23,4,20], h = 5",
+    "output": "30"
+   }
+  ],
+  "invariant": "the answer, if it exists, stays inside the active boundary",
+  "technique": {
+   "name": "Binary search on the answer",
+   "structure": "Range of candidate answers",
+   "idea": "If \"can we do it with x?\" is monotonic in x, binary search x.",
+   "cue": "\"the minimum speed / capacity / time such that …\""
+  },
+  "clue": "the minimum speed that finishes within h hours",
+  "timeO": "O(n log m)",
+  "spaceO": "O(1)",
+  "explanation": "This is binary search on a monotonic predicate: if a speed works, any larger speed also works.",
+  "hints": [
+   "A higher speed never makes the schedule worse.",
+   "That means the answer space is monotonic.",
+   "Binary search the smallest speed that works."
+  ],
+  "pitfalls": [
+   "Keep the search boundary invariant clear.",
+   "Update left and right so the loop always shrinks.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "kth-largest-element-in-a-stream": {
+  "statement": "Design a class that returns the kth largest element after each addition to the stream.",
+  "examples": [
+   {
+    "input": "k = 3, nums = [4,5,8,2], add(3), add(5), add(10), add(9), add(4)",
+    "output": "[4,5,5,8,8]"
+   },
+   {
+    "input": "k = 1, nums = [], add(-3), add(-2), add(-4), add(0), add(4)",
+    "output": "[-3,-2,-2,0,4]"
+   }
+  ],
+  "invariant": "the root always holds the highest-priority item for the operation",
+  "technique": {
+   "name": "Heap for top-k / next best",
+   "structure": "Heap (priority queue)",
+   "idea": "Keep only the k best, or always pop the most urgent item next.",
+   "cue": "\"k largest / closest\", repeatedly take the biggest, or a stream"
+  },
+  "clue": "k-th largest as new values keep arriving",
+  "timeO": "O(log k) per add",
+  "spaceO": "O(k)",
+  "explanation": "A min-heap of size k keeps exactly the top k elements, with the kth largest sitting at the root.",
+  "hints": [
+   "You do not need to keep every value in the stream.",
+   "Keep only the k largest values seen so far.",
+   "The smallest value among those k values is the kth largest overall."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "kth-largest-element-in-an-array": {
+  "statement": "Return the kth largest element in an unsorted array.",
+  "examples": [
+   {
+    "input": "nums = [3,2,1,5,6,4], k = 2",
+    "output": "5"
+   },
+   {
+    "input": "nums = [3,2,3,1,2,4,5,5,6], k = 4",
+    "output": "4"
+   }
+  ],
+  "invariant": "the root always holds the highest-priority item for the operation",
+  "technique": {
+   "name": "Heap for top-k / next best",
+   "structure": "Heap (priority queue)",
+   "idea": "Keep only the k best, or always pop the most urgent item next.",
+   "cue": "\"k largest / closest\", repeatedly take the biggest, or a stream"
+  },
+  "clue": "k-th largest without sorting everything",
+  "timeO": "O(n log k)",
+  "spaceO": "O(k)",
+  "explanation": "A bounded min-heap stores exactly the top k values, so its root is the kth largest overall.",
+  "hints": [
+   "The kth largest is the smallest among the top k elements.",
+   "A min-heap of size k tracks those top k elements efficiently.",
+   "Whenever heap size exceeds k, remove the smallest element."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "kth-smallest-integer-in-bst": {
+  "statement": "Return the kth smallest value in a binary search tree.",
+  "examples": [
+   {
+    "input": "root = [3,1,4,null,2], k = 1",
+    "output": "1"
+   },
+   {
+    "input": "root = [5,3,6,2,4,null,null,1], k = 3",
+    "output": "3"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "BST ordering",
+   "structure": "Binary search tree",
+   "idea": "Left < node < right lets you discard a whole subtree, and in-order is sorted.",
+   "cue": "a binary search tree and a value, a range, or the k-th smallest"
+  },
+  "clue": "k-th smallest value in a BST",
+  "timeO": "O(n)",
+  "spaceO": "O(h)",
+  "explanation": "BST ordering turns in-order traversal into a sorted walk, so counting visits gives the kth smallest element directly.",
+  "hints": [
+   "In-order traversal of a BST yields values in ascending order.",
+   "Count nodes as you visit them.",
+   "Return when you reach the kth visit."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "largest-rectangle-in-histogram": {
+  "statement": "Return the area of the largest rectangle that can be formed in the histogram.",
+  "examples": [
+   {
+    "input": "heights = [2,1,5,6,2,3]",
+    "output": "10"
+   },
+   {
+    "input": "heights = [2,4]",
+    "output": "4"
+   }
+  ],
+  "invariant": "the stack top is always the next thing that must match or resolve",
+  "technique": {
+   "name": "Monotonic stack",
+   "structure": "Stack of indexes",
+   "idea": "Pop everything the new item beats; each pop answers that item's question.",
+   "cue": "\"next greater/warmer/smaller element\" or the largest rectangle"
+  },
+  "clue": "largest rectangle under the bars",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "A monotonic stack lets each bar discover its effective width in O(1) amortized time, producing an overall O(n) solution.",
+  "hints": [
+   "Each bar wants to know how far it can extend left and right before hitting a shorter bar.",
+   "Use a monotonic increasing stack of indices or start positions.",
+   "When the current height is smaller, pop taller bars and compute their areas."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "last-stone-weight": {
+  "statement": "Return the weight of the last remaining stone after repeatedly smashing the two heaviest stones.",
+  "examples": [
+   {
+    "input": "stones = [2,7,4,1,8,1]",
+    "output": "1"
+   },
+   {
+    "input": "stones = [1]",
+    "output": "1"
+   }
+  ],
+  "invariant": "the root always holds the highest-priority item for the operation",
+  "technique": {
+   "name": "Heap for top-k / next best",
+   "structure": "Heap (priority queue)",
+   "idea": "Keep only the k best, or always pop the most urgent item next.",
+   "cue": "\"k largest / closest\", repeatedly take the biggest, or a stream"
+  },
+  "clue": "repeatedly smash the two heaviest stones",
+  "timeO": "O(n log n)",
+  "spaceO": "O(n)",
+  "explanation": "A max-heap efficiently simulates repeated extraction of the two largest items and reinsertion of any remainder.",
+  "hints": [
+   "You need the two largest stones over and over.",
+   "A max-heap supports repeated largest extraction efficiently.",
+   "If the stones differ, push the difference back into the heap."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "letter-combinations-of-a-phone-number": {
+  "statement": "Return all possible letter combinations that the digit string could represent.",
+  "examples": [
+   {
+    "input": "digits = \"23\"",
+    "output": "[\"ad\",\"ae\",\"af\",\"bd\",\"be\",\"bf\",\"cd\",\"ce\",\"cf\"]"
+   },
+   {
+    "input": "digits = \"\"",
+    "output": "[]"
+   }
+  ],
+  "invariant": "the current path represents exactly the choices made so far",
+  "technique": {
+   "name": "Backtracking",
+   "structure": "Recursion + path",
+   "idea": "Choose, explore, un-choose; prune branches that cannot work.",
+   "cue": "\"all combinations / permutations / subsets / placements\""
+  },
+  "clue": "every word the digits can spell",
+  "timeO": "O(4^n * n)",
+  "spaceO": "O(n)",
+  "explanation": "This is backtracking over a cartesian product: each recursion level chooses one character from the current digit’s mapping.",
+  "hints": [
+   "Each digit contributes a small set of possible letters.",
+   "Choose one letter for the current digit, then recurse to the next digit.",
+   "When you place letters for all digits, record the built string."
+  ],
+  "pitfalls": [
+   "Undo every choice before trying the next branch.",
+   "Stop recursion exactly when a complete candidate is built.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "linked-list-cycle": {
+  "statement": "Return true if there is a cycle in the linked list, otherwise return false.",
+  "examples": [
+   {
+    "input": "head = [3,2,0,-4], pos = 1",
+    "output": "true"
+   },
+   {
+    "input": "head = [1,2], pos = -1",
+    "output": "false"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Fast and slow pointers",
+   "structure": "Linked list (or index chain)",
+   "idea": "A pointer moving twice as fast meets the slow one inside a cycle.",
+   "cue": "cycle detection, the middle of a list, or a duplicate in O(1) space"
+  },
+  "clue": "does the list loop back on itself?",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "Floyd’s cycle detection uses two pointers at different speeds, which detects a loop without extra memory.",
+  "hints": [
+   "A slow pointer moves one step while a fast pointer moves two.",
+   "If there is a cycle, the faster pointer eventually laps the slower one.",
+   "If the fast pointer hits the end, there is no cycle."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "longest-common-subsequence": {
+  "statement": "Return the length of the longest common subsequence between two strings.",
+  "examples": [
+   {
+    "input": "text1 = \"abcde\", text2 = \"ace\"",
+    "output": "3"
+   },
+   {
+    "input": "text1 = \"abc\", text2 = \"abc\"",
+    "output": "3"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "longest subsequence shared by two strings",
+  "timeO": "O(m * n)",
+  "spaceO": "O(m * n)",
+  "explanation": "This 2-D DP compares suffixes of two strings, storing the best subsequence length for every pair of starting indices.",
+  "hints": [
+   "Each state depends on positions in both strings.",
+   "If characters match, take 1 plus the diagonal state.",
+   "Otherwise, take the best result from skipping one character from either string."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "longest-consecutive-sequence": {
+  "statement": "Return the length of the longest consecutive sequence in an unsorted array.",
+  "examples": [
+   {
+    "input": "nums = [100,4,200,1,3,2]",
+    "output": "4"
+   }
+  ],
+  "invariant": "every stored key answers one future question in constant time",
+  "technique": {
+   "name": "Hash map lookup",
+   "structure": "Hash map / set",
+   "idea": "Remember what you have seen so each later question is answered in O(1).",
+   "cue": "find a pair, a complement, or a repeat without a second loop"
+  },
+  "clue": "longest run of consecutive values, in O(n)",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "A set gives O(1) membership checks, so you can grow only true starts of sequences.",
+  "hints": [
+   "Only start counting from numbers that do not have a predecessor."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "longest-increasing-path-in-a-matrix": {
+  "statement": "Return the length of the longest strictly increasing path in the matrix.",
+  "examples": [
+   {
+    "input": "matrix = [[9,9,4],[6,6,8],[2,1,1]]",
+    "output": "4"
+   },
+   {
+    "input": "matrix = [[3,4,5],[3,2,6],[2,2,1]]",
+    "output": "4"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "longest increasing path in a grid (memoised DFS)",
+  "timeO": "O(m * n)",
+  "spaceO": "O(m * n)",
+  "explanation": "This is top-down grid DP because each cell’s answer depends on neighboring larger cells, and memoization prevents recomputation.",
+  "hints": [
+   "From each cell, you can move in four directions only to a larger value.",
+   "A plain DFS repeats work across overlapping subproblems.",
+   "Memoize the best path length starting from each cell."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "longest-increasing-subsequence": {
+  "statement": "Return the length of the longest strictly increasing subsequence.",
+  "examples": [
+   {
+    "input": "nums = [10,9,2,5,3,7,101,18]",
+    "output": "4"
+   },
+   {
+    "input": "nums = [0,1,0,3,2,3]",
+    "output": "4"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "longest strictly increasing subsequence",
+  "timeO": "O(n^2)",
+  "spaceO": "O(n)",
+  "explanation": "This DP compares each number with later numbers and builds the longest increasing subsequence length from smaller suffix subproblems.",
+  "hints": [
+   "Let dp[i] be the LIS length starting at index i.",
+   "From each index, try extending to every later larger value.",
+   "The best answer is the maximum dp value over all starting positions."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "longest-palindromic-substring": {
+  "statement": "Return the longest palindromic substring in the given string.",
+  "examples": [
+   {
+    "input": "s = \"babad\"",
+    "output": "\"bab\""
+   },
+   {
+    "input": "s = \"cbbd\"",
+    "output": "\"bb\""
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "longest palindrome inside a string (expand around centres)",
+  "timeO": "O(n^2)",
+  "spaceO": "O(1)",
+  "explanation": "Expanding around centers checks all possible palindromes in quadratic time using constant extra space.",
+  "hints": [
+   "Every palindrome has a center.",
+   "Try expanding outward from each index for odd and even lengths.",
+   "Track the longest window found during expansion."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "longest-repeating-character-replacement": {
+  "statement": "Return the length of the longest substring that can be made of one repeating character using at most k replacements.",
+  "examples": [
+   {
+    "input": "s = \"ABAB\", k = 2",
+    "output": "4"
+   },
+   {
+    "input": "s = \"AABABBA\", k = 1",
+    "output": "4"
+   }
+  ],
+  "invariant": "the current window always satisfies the rule you are tracking",
+  "technique": {
+   "name": "Sliding window",
+   "structure": "Hash map + two indexes",
+   "idea": "Grow the right edge, shrink the left edge until the window is valid again.",
+   "cue": "\"longest / shortest contiguous substring or subarray such that …\""
+  },
+  "clue": "longest window fixable with at most k replacements",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "The window is valid exactly when the non-dominant characters can be replaced within k moves.",
+  "hints": [
+   "Track character frequencies inside the current window.",
+   "The number of replacements needed is window size minus the count of the most frequent character.",
+   "Shrink when replacements needed exceed k."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "longest-substring-without-repeating-characters": {
+  "statement": "Return the length of the longest substring without duplicate characters.",
+  "examples": [
+   {
+    "input": "s = \"abcabcbb\"",
+    "output": "3"
+   },
+   {
+    "input": "s = \"bbbbb\"",
+    "output": "1"
+   }
+  ],
+  "invariant": "the current window always satisfies the rule you are tracking",
+  "technique": {
+   "name": "Sliding window",
+   "structure": "Hash map + two indexes",
+   "idea": "Grow the right edge, shrink the left edge until the window is valid again.",
+   "cue": "\"longest / shortest contiguous substring or subarray such that …\""
+  },
+  "clue": "longest substring with no repeated character",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Sliding window works because the substring must stay contiguous, and the left pointer can remove duplicates incrementally instead of restarting the scan.",
+  "hints": [
+   "Keep a window with all unique characters.",
+   "If a duplicate appears, shrink from the left until the window is valid again.",
+   "Track the best valid window length."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "lowest-common-ancestor-of-a-binary-search-tree": {
+  "statement": "Return the lowest common ancestor of two nodes in a binary search tree.",
+  "examples": [
+   {
+    "input": "root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 8",
+    "output": "6"
+   },
+   {
+    "input": "root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 4",
+    "output": "2"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "BST ordering",
+   "structure": "Binary search tree",
+   "idea": "Left < node < right lets you discard a whole subtree, and in-order is sorted.",
+   "cue": "a binary search tree and a value, a range, or the k-th smallest"
+  },
+  "clue": "BST and two values: where do their paths split?",
+  "timeO": "O(h)",
+  "spaceO": "O(1)",
+  "explanation": "The BST property lets you move directly toward both nodes until their paths diverge, which identifies the lowest common ancestor.",
+  "hints": [
+   "Use the BST ordering property.",
+   "If both nodes are smaller, go left; if both are larger, go right.",
+   "If they split around the current node, you found the LCA."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "lru-cache": {
+  "statement": "Design an LRU cache with O(1) get and put operations.",
+  "examples": [
+   {
+    "input": "LRUCache(2), put(1,1), put(2,2), get(1), put(3,3), get(2)",
+    "output": "1, -1"
+   },
+   {
+    "input": "put(4,4), get(1), get(3), get(4)",
+    "output": "-1, 3, 4"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Hash map plus linked list",
+   "structure": "Hash map + doubly linked list",
+   "idea": "The map finds a node in O(1); the list keeps order for O(1) moves.",
+   "cue": "O(1) get and put with an eviction order, or copying linked nodes"
+  },
+  "clue": "O(1) get and put, evict the least recently used",
+  "timeO": "O(1) per operation",
+  "spaceO": "O(capacity)",
+  "explanation": "The doubly linked list maintains recency order, while the hash map preserves constant-time lookup by key.",
+  "hints": [
+   "A hash map gives direct access to nodes by key.",
+   "A doubly linked list can move nodes to the most-recently-used side in O(1).",
+   "When capacity is full, evict the least-recently-used node."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "max-area-of-island": {
+  "statement": "Return the maximum area of an island in a binary grid.",
+  "examples": [
+   {
+    "input": "grid = [[0,0,1,0,0],[1,1,1,0,1],[0,1,0,0,1],[0,0,0,1,1]]",
+    "output": "5"
+   },
+   {
+    "input": "grid = [[0,0,0],[0,0,0],[0,0,0]]",
+    "output": "0"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Grid DFS / BFS",
+   "structure": "Grid + visited set",
+   "idea": "Treat cells as nodes; flood-fill each region once.",
+   "cue": "islands, regions or areas in a 2-D grid"
+  },
+  "clue": "largest connected group of land",
+  "timeO": "O(rows * cols)",
+  "spaceO": "O(rows * cols)",
+  "explanation": "This is connected-component measurement on a grid, where each flood-fill returns the area of one island.",
+  "hints": [
+   "Start a traversal whenever you find unvisited land.",
+   "Return the size of the connected component from DFS or BFS.",
+   "Track the largest area seen across all islands."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "maximum-depth-of-binary-tree": {
+  "statement": "Return the maximum depth of a binary tree.",
+  "examples": [
+   {
+    "input": "root = [3,9,20,null,null,15,7]",
+    "output": "3"
+   },
+   {
+    "input": "root = [1,null,2]",
+    "output": "2"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree DFS (recursion)",
+   "structure": "Binary tree",
+   "idea": "Let each subtree return a summary; combine left and right at the node.",
+   "cue": "height, depth, paths, or \"for every node, check …\""
+  },
+  "clue": "longest root-to-leaf path",
+  "timeO": "O(n)",
+  "spaceO": "O(h)",
+  "explanation": "Each subtree returns its own depth, and the current node adds one on top of the larger child depth.",
+  "hints": [
+   "The depth of an empty tree is 0.",
+   "The depth of a node depends on the deeper of its two subtrees.",
+   "Use recursion to compute subtree depths."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "maximum-product-subarray": {
+  "statement": "Return the maximum product of a contiguous subarray.",
+  "examples": [
+   {
+    "input": "nums = [2,3,-2,4]",
+    "output": "6"
+   },
+   {
+    "input": "nums = [-2,0,-1]",
+    "output": "0"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "Kadane's running best",
+   "structure": "Running variables",
+   "idea": "At each element either extend the current run or start fresh.",
+   "cue": "best contiguous subarray sum or product"
+  },
+  "clue": "largest product of a contiguous subarray",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "This DP keeps the maximum and minimum product ending at each index because sign flips can reverse their roles.",
+  "hints": [
+   "A negative number can turn a small negative product into a large positive product.",
+   "So you need both the best and worst product ending at each position.",
+   "Update both values at every step and track the global maximum."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "maximum-subarray": {
+  "statement": "Return the largest possible sum of a contiguous non-empty subarray.",
+  "examples": [
+   {
+    "input": "nums = [2,-3,4,-2,2,1,-1,4]",
+    "output": "8"
+   },
+   {
+    "input": "nums = [-1]",
+    "output": "-1"
+   }
+  ],
+  "invariant": "after each choice, an optimal answer is still reachable",
+  "technique": {
+   "name": "Kadane's running best",
+   "structure": "Running variables",
+   "idea": "At each element either extend the current run or start fresh.",
+   "cue": "best contiguous subarray sum or product"
+  },
+  "clue": "largest sum of a contiguous subarray",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "Kadane’s algorithm greedily keeps only the best subarray ending at the current position, which is enough to recover the global maximum.",
+  "hints": [
+   "At each index, decide whether continuing the current subarray helps or hurts.",
+   "If the running sum becomes worse than starting fresh, reset it.",
+   "Track the best sum seen anywhere in the array."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "median-of-two-sorted-arrays": {
+  "statement": "Return the median of two sorted arrays in logarithmic time.",
+  "examples": [
+   {
+    "input": "nums1 = [1,3], nums2 = [2]",
+    "output": "2.0"
+   },
+   {
+    "input": "nums1 = [1,2], nums2 = [3,4]",
+    "output": "2.5"
+   }
+  ],
+  "invariant": "the answer, if it exists, stays inside the active boundary",
+  "technique": {
+   "name": "Binary search",
+   "structure": "Sorted range",
+   "idea": "Each comparison keeps only the half that can still hold the answer.",
+   "cue": "a sorted (or rotated sorted) array and an O(log n) requirement"
+  },
+  "clue": "median of two sorted arrays in logarithmic time",
+  "timeO": "O(log(min(m,n)))",
+  "spaceO": "O(1)",
+  "explanation": "Binary search works on the partition position because moving the cut left or right changes the ordering constraints monotonically.",
+  "hints": [
+   "Binary search the smaller array.",
+   "Partition both arrays so the left side contains half the total elements.",
+   "A valid partition has left max less than or equal to right min on both sides."
+  ],
+  "pitfalls": [
+   "Keep the search boundary invariant clear.",
+   "Update left and right so the loop always shrinks.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "meeting-rooms": {
+  "statement": "Return true if a person can attend all meetings without any time conflicts.",
+  "examples": [
+   {
+    "input": "intervals = [[0,30],[5,10],[15,20]]",
+    "output": "false"
+   },
+   {
+    "input": "intervals = [[5,8],[9,15]]",
+    "output": "true"
+   }
+  ],
+  "invariant": "processed intervals are already in their final relationship",
+  "technique": {
+   "name": "Sort intervals and sweep",
+   "structure": "Sorted intervals (+ heap)",
+   "idea": "Sort by start (or end) and compare each interval with the last one kept.",
+   "cue": "meetings, overlaps, merging or covering ranges"
+  },
+  "clue": "can one person attend every meeting?",
+  "timeO": "O(n log n)",
+  "spaceO": "O(1)",
+  "explanation": "After sorting by start time, any overlap must appear between adjacent meetings, so a single scan detects conflicts.",
+  "hints": [
+   "Two meetings conflict if the later one starts before the earlier one ends.",
+   "Sorting by start time makes conflicts visible between adjacent intervals.",
+   "You only need to compare neighboring meetings after sorting."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "meeting-rooms-ii": {
+  "statement": "Return the minimum number of meeting rooms required to schedule all meetings.",
+  "examples": [
+   {
+    "input": "intervals = [[0,40],[5,10],[15,20]]",
+    "output": "2"
+   },
+   {
+    "input": "intervals = [[4,9]]",
+    "output": "1"
+   }
+  ],
+  "invariant": "processed intervals are already in their final relationship",
+  "technique": {
+   "name": "Sort intervals and sweep",
+   "structure": "Sorted intervals (+ heap)",
+   "idea": "Sort by start (or end) and compare each interval with the last one kept.",
+   "cue": "meetings, overlaps, merging or covering ranges"
+  },
+  "clue": "how many rooms are needed at once?",
+  "timeO": "O(n log n)",
+  "spaceO": "O(n)",
+  "explanation": "Sorting start and end times reduces the problem to counting how many meetings are simultaneously active during a sweep across time.",
+  "hints": [
+   "Separate all start times and end times.",
+   "If the next meeting starts before the earliest current ending time, you need another room.",
+   "Otherwise, reuse a room by advancing the end pointer."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "merge-intervals": {
+  "statement": "Merge all overlapping intervals and return the resulting non-overlapping intervals.",
+  "examples": [
+   {
+    "input": "intervals = [[1,3],[2,6],[8,10],[15,18]]",
+    "output": "[[1,6],[8,10],[15,18]]"
+   },
+   {
+    "input": "intervals = [[1,4],[4,5]]",
+    "output": "[[1,5]]"
+   }
+  ],
+  "invariant": "processed intervals are already in their final relationship",
+  "technique": {
+   "name": "Sort intervals and sweep",
+   "structure": "Sorted intervals (+ heap)",
+   "idea": "Sort by start (or end) and compare each interval with the last one kept.",
+   "cue": "meetings, overlaps, merging or covering ranges"
+  },
+  "clue": "merge overlapping intervals",
+  "timeO": "O(n log n)",
+  "spaceO": "O(n)",
+  "explanation": "Sorting makes overlaps local, so one scan can greedily merge each interval into the current output tail when needed.",
+  "hints": [
+   "Sort intervals by start time first.",
+   "Only the most recently merged interval can overlap with the current one.",
+   "If they overlap, extend the end; otherwise, append a new interval."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "merge-k-sorted-lists": {
+  "statement": "Merge k sorted linked lists into one sorted list.",
+  "examples": [
+   {
+    "input": "lists = [[1,4,5],[1,3,4],[2,6]]",
+    "output": "[1,1,2,3,4,4,5,6]"
+   },
+   {
+    "input": "lists = []",
+    "output": "[]"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Heap for top-k / next best",
+   "structure": "Heap (priority queue)",
+   "idea": "Keep only the k best, or always pop the most urgent item next.",
+   "cue": "\"k largest / closest\", repeatedly take the biggest, or a stream"
+  },
+  "clue": "merge k sorted lists",
+  "timeO": "O(n log k)",
+  "spaceO": "O(k)",
+  "explanation": "The heap keeps one frontier value from each list, so each extracted minimum is the next node in the merged order.",
+  "hints": [
+   "This is the same merge operation as two sorted lists, repeated efficiently.",
+   "A min-heap can always expose the smallest current node.",
+   "Another option is divide and conquer: merge lists in pairs."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "merge-triplets-to-form-target-triplet": {
+  "statement": "Return true if the target triplet can be formed by merging valid triplets.",
+  "examples": [
+   {
+    "input": "triplets = [[2,5,3],[1,8,4],[1,7,5]], target = [2,7,5]",
+    "output": "true"
+   },
+   {
+    "input": "triplets = [[3,4,5],[4,5,6]], target = [3,2,5]",
+    "output": "false"
+   }
+  ],
+  "invariant": "after each choice, an optimal answer is still reachable",
+  "technique": {
+   "name": "Greedy choice",
+   "structure": "Running variables (often after sorting)",
+   "idea": "Make the locally best move; prove it never hurts later choices.",
+   "cue": "a single pass where the best local move is safe"
+  },
+  "clue": "can safe triplets be merged into the target?",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "The greedy filter removes unusable triplets first, then feasibility reduces to covering each target coordinate with some valid triplet.",
+  "hints": [
+   "Ignore any triplet that exceeds the target in any coordinate.",
+   "Among valid triplets, track whether each target coordinate can be matched exactly.",
+   "If all three coordinates can be matched, the target is achievable."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "merge-two-sorted-lists": {
+  "statement": "Merge two sorted linked lists and return the head of the merged sorted list.",
+  "examples": [
+   {
+    "input": "list1 = [1,2,4], list2 = [1,3,4]",
+    "output": "[1,1,2,3,4,4]"
+   },
+   {
+    "input": "list1 = [], list2 = []",
+    "output": "[]"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Linked list pointer rewiring",
+   "structure": "Linked list",
+   "idea": "Save next, redirect the link, advance; a dummy head removes edge cases.",
+   "cue": "reverse, merge, reorder or remove nodes in place"
+  },
+  "clue": "splice two sorted lists into one",
+  "timeO": "O(n + m)",
+  "spaceO": "O(1) extra",
+  "explanation": "Because both lists are already sorted, you can build the answer one node at a time by always taking the smaller front node.",
+  "hints": [
+   "Use a dummy head to simplify edge cases.",
+   "Always attach the smaller current node.",
+   "When one list ends, append the remaining part of the other list."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "min-cost-climbing-stairs": {
+  "statement": "Return the minimum cost to reach the top of the floor.",
+  "examples": [
+   {
+    "input": "cost = [10,15,20]",
+    "output": "15"
+   },
+   {
+    "input": "cost = [1,100,1,1,1,100,1,1,100,1]",
+    "output": "6"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "cheapest way to the top paying per step",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "This DP tracks the minimum cumulative cost at each step using the two previous states.",
+  "hints": [
+   "To arrive at index i, you can come from i - 1 or i - 2.",
+   "Store the cheapest cost to reach each step.",
+   "The top can be reached from either of the last two steps."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "min-cost-to-connect-all-points": {
+  "statement": "Return the minimum cost to connect all points where edge cost is Manhattan distance.",
+  "examples": [
+   {
+    "input": "points = [[0,0],[2,2],[3,10],[5,2],[7,0]]",
+    "output": "20"
+   },
+   {
+    "input": "points = [[3,12],[-2,5],[-4,1]]",
+    "output": "18"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Minimum spanning tree",
+   "structure": "Heap or sorted edges + union-find",
+   "idea": "Grow the tree by always adding the cheapest edge that connects something new.",
+   "cue": "connect all points at minimum total cost"
+  },
+  "clue": "connect every point at the lowest total cost",
+  "timeO": "O(n^2)",
+  "spaceO": "O(n)",
+  "explanation": "A minimum spanning tree connects every point with minimum total edge weight, and Prim’s algorithm builds it greedily.",
+  "hints": [
+   "You need the cheapest way to connect all nodes without cycles.",
+   "That is exactly a minimum spanning tree problem.",
+   "Prim’s algorithm can grow the tree one cheapest outside edge at a time."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "min-stack": {
+  "statement": "Design a stack that supports push, pop, top, and retrieving the minimum element in constant time.",
+  "examples": [
+   {
+    "input": "push(-2), push(0), push(-3), getMin()",
+    "output": "-3"
+   },
+   {
+    "input": "pop(), top(), getMin()",
+    "output": "0, -2"
+   }
+  ],
+  "invariant": "the stack top is always the next thing that must match or resolve",
+  "technique": {
+   "name": "Stack",
+   "structure": "Stack",
+   "idea": "The most recent unresolved item is the next one to match or evaluate.",
+   "cue": "matching brackets, nested structure, or evaluating an expression"
+  },
+  "clue": "push, pop and getMin all in O(1)",
+  "timeO": "O(1) per operation",
+  "spaceO": "O(n)",
+  "explanation": "By storing each value together with the minimum seen so far, every operation stays O(1).",
+  "hints": [
+   "Store more than just the pushed value.",
+   "Each stack entry can remember the minimum up to that point.",
+   "Then pop automatically restores the previous minimum."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "minimum-interval-to-include-each-query": {
+  "statement": "For each query, return the size of the smallest interval that includes it, or -1 if none does.",
+  "examples": [
+   {
+    "input": "intervals = [[1,4],[2,4],[3,6],[4,4]], queries = [2,3,4,5]",
+    "output": "[3,3,1,4]"
+   },
+   {
+    "input": "intervals = [[2,3],[2,5],[1,8],[20,25]], queries = [2,19,5,22]",
+    "output": "[2,-1,4,6]"
+   }
+  ],
+  "invariant": "processed intervals are already in their final relationship",
+  "technique": {
+   "name": "Sort intervals and sweep",
+   "structure": "Sorted intervals (+ heap)",
+   "idea": "Sort by start (or end) and compare each interval with the last one kept.",
+   "cue": "meetings, overlaps, merging or covering ranges"
+  },
+  "clue": "smallest interval containing each query",
+  "timeO": "O((n + q) log n)",
+  "spaceO": "O(n)",
+  "explanation": "A sweep over sorted queries plus a min-heap of active intervals lets each query see the smallest covering interval currently available.",
+  "hints": [
+   "Sort intervals by left endpoint and queries by value.",
+   "As you advance through queries, add every interval whose left endpoint is now active.",
+   "Discard heap intervals whose right endpoint is too small for the current query."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "minimum-window-substring": {
+  "statement": "Return the minimum window in s that contains all the characters of t, including duplicates.",
+  "examples": [
+   {
+    "input": "s = \"ADOBECODEBANC\", t = \"ABC\"",
+    "output": "\"BANC\""
+   },
+   {
+    "input": "s = \"a\", t = \"a\"",
+    "output": "\"a\""
+   }
+  ],
+  "invariant": "the current window always satisfies the rule you are tracking",
+  "technique": {
+   "name": "Sliding window",
+   "structure": "Hash map + two indexes",
+   "idea": "Grow the right edge, shrink the left edge until the window is valid again.",
+   "cue": "\"longest / shortest contiguous substring or subarray such that …\""
+  },
+  "clue": "shortest window containing every character of t",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Sliding window is ideal because the answer is a contiguous range with a validity condition based on character coverage.",
+  "hints": [
+   "Track required counts from t.",
+   "Expand right until the window is valid.",
+   "Then shrink left while keeping the window valid to minimize length."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "missing-number": {
+  "statement": "Return the one missing number from the range [0, n].",
+  "examples": [
+   {
+    "input": "nums = [3,0,1]",
+    "output": "2"
+   },
+   {
+    "input": "nums = [0,1]",
+    "output": "2"
+   }
+  ],
+  "invariant": "each bit position keeps its independent meaning",
+  "technique": {
+   "name": "Bit manipulation",
+   "structure": "Integer bits",
+   "idea": "XOR cancels pairs; n & (n − 1) drops the lowest set bit; shifts read bits.",
+   "cue": "pairs cancel, count/reverse bits, or add without +"
+  },
+  "clue": "the one number missing from 0..n",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "XOR is ideal for pairing identical values away, so combining the full range with the array isolates the missing element.",
+  "hints": [
+   "Each number from 0 to n should appear once.",
+   "XOR all expected indices and all array values together.",
+   "Pairs cancel, leaving only the missing value."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "multiply-strings": {
+  "statement": "Multiply two non-negative integers represented as strings and return the product as a string.",
+  "examples": [
+   {
+    "input": "num1 = \"123\", num2 = \"456\"",
+    "output": "\"56088\""
+   },
+   {
+    "input": "num1 = \"2\", num2 = \"3\"",
+    "output": "\"6\""
+   }
+  ],
+  "invariant": "each calculation preserves the mathematical definition",
+  "technique": {
+   "name": "Math / simulation",
+   "structure": "Matrix or digits",
+   "idea": "Find the formula or simulate the process carefully.",
+   "cue": "matrices, digits, or a process described step by step"
+  },
+  "clue": "multiply numbers given as strings",
+  "timeO": "O(m * n)",
+  "spaceO": "O(m + n)",
+  "explanation": "This mirrors manual multiplication by aligning partial products into a shared digit array and propagating carries as you go.",
+  "hints": [
+   "The product of an m-digit and n-digit number fits in at most m + n digits.",
+   "Multiply from right to left and accumulate into the proper result positions.",
+   "Handle carry inside the result array, then strip any leading zero."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "n-queens": {
+  "statement": "Return all distinct solutions to the n-queens puzzle.",
+  "examples": [
+   {
+    "input": "n = 4",
+    "output": "[[\".Q..\",\"...Q\",\"Q...\",\"..Q.\"],[\"..Q.\",\"Q...\",\"...Q\",\".Q..\"]]"
+   },
+   {
+    "input": "n = 1",
+    "output": "[[\"Q\"]]"
+   }
+  ],
+  "invariant": "the current path represents exactly the choices made so far",
+  "technique": {
+   "name": "Backtracking",
+   "structure": "Recursion + path",
+   "idea": "Choose, explore, un-choose; prune branches that cannot work.",
+   "cue": "\"all combinations / permutations / subsets / placements\""
+  },
+  "clue": "place n queens so none attack",
+  "timeO": "Exponential",
+  "spaceO": "O(n)",
+  "explanation": "Backtracking explores board placements row by row, pruning any branch that creates an attacking queen pair.",
+  "hints": [
+   "Place one queen per row.",
+   "Track blocked columns and diagonals.",
+   "Backtrack immediately when a placement is unsafe."
+  ],
+  "pitfalls": [
+   "Undo every choice before trying the next branch.",
+   "Stop recursion exactly when a complete candidate is built.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "network-delay-time": {
+  "statement": "Return the minimum time needed for a signal from node k to reach all nodes, or -1 if impossible.",
+  "examples": [
+   {
+    "input": "times = [[2,1,1],[2,3,1],[3,4,1]], n = 4, k = 2",
+    "output": "2"
+   },
+   {
+    "input": "times = [[1,2,1]], n = 2, k = 1",
+    "output": "1"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Dijkstra's shortest path",
+   "structure": "Heap of (distance, node)",
+   "idea": "Always settle the closest unsettled node next.",
+   "cue": "weighted edges and the cheapest/fastest route"
+  },
+  "clue": "time for a signal to reach every node over weighted edges",
+  "timeO": "O((V + E) log V)",
+  "spaceO": "O(V + E)",
+  "explanation": "Dijkstra’s algorithm expands the next currently cheapest reachable node, producing shortest travel times in graphs with nonnegative weights.",
+  "hints": [
+   "You need the shortest time from one source to every node.",
+   "That is a weighted single-source shortest-path problem.",
+   "Use Dijkstra with a min-heap ordered by current arrival time."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "non-overlapping-intervals": {
+  "statement": "Return the minimum number of intervals you must remove to make the rest non-overlapping.",
+  "examples": [
+   {
+    "input": "intervals = [[1,2],[2,3],[3,4],[1,3]]",
+    "output": "1"
+   },
+   {
+    "input": "intervals = [[1,2],[1,2],[1,2]]",
+    "output": "2"
+   }
+  ],
+  "invariant": "processed intervals are already in their final relationship",
+  "technique": {
+   "name": "Sort intervals and sweep",
+   "structure": "Sorted intervals (+ heap)",
+   "idea": "Sort by start (or end) and compare each interval with the last one kept.",
+   "cue": "meetings, overlaps, merging or covering ranges"
+  },
+  "clue": "fewest intervals to remove so none overlap",
+  "timeO": "O(n log n)",
+  "spaceO": "O(1)",
+  "explanation": "The greedy rule of keeping the interval with the smaller end minimizes future overlap risk and yields the minimum removals.",
+  "hints": [
+   "Sort intervals by start time.",
+   "When two intervals overlap, keep the one that ends earlier.",
+   "That choice leaves more room for future intervals."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "number-of-1-bits": {
+  "statement": "Return the number of 1 bits in the binary representation of the unsigned integer.",
+  "examples": [
+   {
+    "input": "n = 11",
+    "output": "3"
+   },
+   {
+    "input": "n = 128",
+    "output": "1"
+   }
+  ],
+  "invariant": "each bit position keeps its independent meaning",
+  "technique": {
+   "name": "Bit manipulation",
+   "structure": "Integer bits",
+   "idea": "XOR cancels pairs; n & (n − 1) drops the lowest set bit; shifts read bits.",
+   "cue": "pairs cancel, count/reverse bits, or add without +"
+  },
+  "clue": "count set bits",
+  "timeO": "O(number of set bits)",
+  "spaceO": "O(1)",
+  "explanation": "The expression n & (n - 1) deletes the lowest set bit, so the loop runs once per 1-bit.",
+  "hints": [
+   "Subtracting 1 flips the rightmost set bit to 0 and all lower bits to 1.",
+   "Applying bitwise AND between n and n - 1 removes exactly one set bit.",
+   "Repeat until the number becomes 0 and count the steps."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "number-of-connected-components-in-an-undirected-graph": {
+  "statement": "Return the number of connected components in an undirected graph.",
+  "examples": [
+   {
+    "input": "n = 5, edges = [[0,1],[1,2],[3,4]]",
+    "output": "2"
+   },
+   {
+    "input": "n = 5, edges = [[0,1],[1,2],[2,3],[3,4]]",
+    "output": "1"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Union-Find",
+   "structure": "Disjoint-set forest",
+   "idea": "Merge components as edges arrive; an edge inside one component closes a cycle.",
+   "cue": "connected components, cycles in an undirected graph, or \"is it a tree?\""
+  },
+  "clue": "count connected components",
+  "timeO": "O(n + e)",
+  "spaceO": "O(n + e)",
+  "explanation": "Connected-component counting works by grouping nodes that are mutually reachable and counting how many groups remain.",
+  "hints": [
+   "Each component is one fully reachable group of nodes.",
+   "Start a DFS or BFS from every unvisited node and count how many traversals you begin.",
+   "Union-Find can also merge endpoints and count final roots."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "number-of-islands": {
+  "statement": "Return the number of islands in a 2D grid of land and water.",
+  "examples": [
+   {
+    "input": "grid = [[\"1\",\"1\",\"1\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"0\",\"0\",\"0\"]]",
+    "output": "1"
+   },
+   {
+    "input": "grid = [[\"1\",\"1\",\"0\",\"0\",\"0\"],[\"1\",\"1\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"],[\"0\",\"0\",\"0\",\"1\",\"1\"]]",
+    "output": "3"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Grid DFS / BFS",
+   "structure": "Grid + visited set",
+   "idea": "Treat cells as nodes; flood-fill each region once.",
+   "cue": "islands, regions or areas in a 2-D grid"
+  },
+  "clue": "count connected groups of land",
+  "timeO": "O(rows * cols)",
+  "spaceO": "O(rows * cols)",
+  "explanation": "This is connected-components counting on a grid graph, where each DFS/BFS flood-fill marks one entire island.",
+  "hints": [
+   "Each unvisited land cell starts a new island.",
+   "Use DFS or BFS to mark the whole island visited.",
+   "Count how many times you need to start a new traversal."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "pacific-atlantic-water-flow": {
+  "statement": "Return all coordinates where water can flow to both the Pacific and Atlantic oceans.",
+  "examples": [
+   {
+    "input": "heights = [[1,2,2,3,5],[3,2,3,4,4],[2,4,5,3,1],[6,7,1,4,5],[5,1,1,2,4]]",
+    "output": "[[0,4],[1,3],[1,4],[2,2],[3,0],[3,1],[4,0]]"
+   },
+   {
+    "input": "heights = [[1]]",
+    "output": "[[0,0]]"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Grid DFS / BFS",
+   "structure": "Grid + visited set",
+   "idea": "Treat cells as nodes; flood-fill each region once.",
+   "cue": "islands, regions or areas in a 2-D grid"
+  },
+  "clue": "cells that drain to both oceans (search uphill from the coasts)",
+  "timeO": "O(rows * cols)",
+  "spaceO": "O(rows * cols)",
+  "explanation": "Reverse-reachability turns ocean flow into two graph traversals from the borders, and the intersection gives cells that can reach both oceans.",
+  "hints": [
+   "A direct DFS from every cell repeats too much work.",
+   "Instead, start from the Pacific border and Atlantic border separately.",
+   "A cell is valid if both traversals can reach it."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "palindrome-partitioning": {
+  "statement": "Return all possible palindrome partitionings of a string.",
+  "examples": [
+   {
+    "input": "s = \"aab\"",
+    "output": "[[\"a\",\"a\",\"b\"],[\"aa\",\"b\"]]"
+   },
+   {
+    "input": "s = \"a\"",
+    "output": "[[\"a\"]]"
+   }
+  ],
+  "invariant": "the current path represents exactly the choices made so far",
+  "technique": {
+   "name": "Backtracking",
+   "structure": "Recursion + path",
+   "idea": "Choose, explore, un-choose; prune branches that cannot work.",
+   "cue": "\"all combinations / permutations / subsets / placements\""
+  },
+  "clue": "all ways to cut a string into palindromes",
+  "timeO": "O(n * 2^n)",
+  "spaceO": "O(n)",
+  "explanation": "Backtracking explores every possible cut of the string, while palindrome checks prune invalid partitions early.",
+  "hints": [
+   "Try every possible end position for the next substring.",
+   "Only recurse when the chosen substring is a palindrome.",
+   "When you reach the end of the string, save the current partition."
+  ],
+  "pitfalls": [
+   "Undo every choice before trying the next branch.",
+   "Stop recursion exactly when a complete candidate is built.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "palindromic-substrings": {
+  "statement": "Return the number of palindromic substrings in the given string.",
+  "examples": [
+   {
+    "input": "s = \"abc\"",
+    "output": "3"
+   },
+   {
+    "input": "s = \"aaa\"",
+    "output": "6"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "count palindromic substrings",
+  "timeO": "O(n^2)",
+  "spaceO": "O(1)",
+  "explanation": "Counting palindromes by center expansion visits every valid palindromic substring without building a DP table.",
+  "hints": [
+   "Each character can be the center of an odd-length palindrome.",
+   "Each gap between characters can be the center of an even-length palindrome.",
+   "Expand from every center and count every successful match."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "partition-equal-subset-sum": {
+  "statement": "Return true if the array can be split into two subsets with equal sum.",
+  "examples": [
+   {
+    "input": "nums = [1,5,11,5]",
+    "output": "true"
+   },
+   {
+    "input": "nums = [1,2,3,5]",
+    "output": "false"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "split into two parts with equal sums",
+  "timeO": "O(n * target)",
+  "spaceO": "O(target)",
+  "explanation": "This DP turns equal partition into a subset-sum reachability problem over sums up to half the total.",
+  "hints": [
+   "If the total sum is odd, the answer is immediately false.",
+   "Otherwise, target one subset sum of total / 2.",
+   "Track which sums are reachable as you process each number."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "partition-labels": {
+  "statement": "Return the sizes of as many partitions as possible so that each letter appears in at most one part.",
+  "examples": [
+   {
+    "input": "s = \"ababcbacadefegdehijhklij\"",
+    "output": "[9,7,8]"
+   },
+   {
+    "input": "s = \"eccbbbbdec\"",
+    "output": "[10]"
+   }
+  ],
+  "invariant": "after each choice, an optimal answer is still reachable",
+  "technique": {
+   "name": "Greedy choice",
+   "structure": "Running variables (often after sorting)",
+   "idea": "Make the locally best move; prove it never hurts later choices.",
+   "cue": "a single pass where the best local move is safe"
+  },
+  "clue": "cut a string so each letter appears in one part",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "The greedy choice is to close a partition at the earliest safe position, which is the farthest last occurrence among characters seen in the current segment.",
+  "hints": [
+   "Find the last occurrence of every character first.",
+   "As you scan the string, track how far the current partition must extend.",
+   "When your index reaches that farthest point, you can safely cut a partition."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "permutation-in-string": {
+  "statement": "Return true if s2 contains a permutation of s1 as a substring.",
+  "examples": [
+   {
+    "input": "s1 = \"ab\", s2 = \"eidbaooo\"",
+    "output": "true"
+   },
+   {
+    "input": "s1 = \"ab\", s2 = \"eidboaoo\"",
+    "output": "false"
+   }
+  ],
+  "invariant": "the current window always satisfies the rule you are tracking",
+  "technique": {
+   "name": "Sliding window",
+   "structure": "Hash map + two indexes",
+   "idea": "Grow the right edge, shrink the left edge until the window is valid again.",
+   "cue": "\"longest / shortest contiguous substring or subarray such that …\""
+  },
+  "clue": "does some window of s2 have the same letter counts as s1?",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "Because permutations preserve character counts and length, a fixed-size sliding window with frequency comparison solves the problem efficiently.",
+  "hints": [
+   "A valid permutation window must have the same length as s1.",
+   "Track frequency counts for the target and the current window.",
+   "Slide one character out and one character in."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "permutations": {
+  "statement": "Return all possible permutations of distinct integers.",
+  "examples": [
+   {
+    "input": "nums = [1,2,3]",
+    "output": "[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]"
+   },
+   {
+    "input": "nums = [0,1]",
+    "output": "[[0,1],[1,0]]"
+   }
+  ],
+  "invariant": "the current path represents exactly the choices made so far",
+  "technique": {
+   "name": "Backtracking",
+   "structure": "Recursion + path",
+   "idea": "Choose, explore, un-choose; prune branches that cannot work.",
+   "cue": "\"all combinations / permutations / subsets / placements\""
+  },
+  "clue": "every ordering",
+  "timeO": "O(n * n!)",
+  "spaceO": "O(n)",
+  "explanation": "Permutation generation uses backtracking with a used-set, where each level picks the next unused element in the ordering.",
+  "hints": [
+   "At each position, choose any number that has not been used yet.",
+   "Track which elements are already in the current permutation.",
+   "Undo the choice after exploring that branch."
+  ],
+  "pitfalls": [
+   "Undo every choice before trying the next branch.",
+   "Stop recursion exactly when a complete candidate is built.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "plus-one": {
+  "statement": "Add one to the large integer represented by the digits array and return the resulting digits.",
+  "examples": [
+   {
+    "input": "digits = [1,2,3]",
+    "output": "[1,2,4]"
+   },
+   {
+    "input": "digits = [9,9,9]",
+    "output": "[1,0,0,0]"
+   }
+  ],
+  "invariant": "each calculation preserves the mathematical definition",
+  "technique": {
+   "name": "Math / simulation",
+   "structure": "Matrix or digits",
+   "idea": "Find the formula or simulate the process carefully.",
+   "cue": "matrices, digits, or a process described step by step"
+  },
+  "clue": "add one to a number stored as digits",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "This problem is standard base-10 carry propagation from right to left, with a possible extra leading digit at the end.",
+  "hints": [
+   "Start from the least significant digit.",
+   "If the current digit is less than 9, increment it and stop.",
+   "If it is 9, set it to 0 and continue carrying left."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "powx-n": {
+  "statement": "Implement a function that returns x raised to the power n.",
+  "examples": [
+   {
+    "input": "x = 2.0, n = 10",
+    "output": "1024.0"
+   },
+   {
+    "input": "x = 2.0, n = -2",
+    "output": "0.25"
+   }
+  ],
+  "invariant": "each calculation preserves the mathematical definition",
+  "technique": {
+   "name": "Math / simulation",
+   "structure": "Matrix or digits",
+   "idea": "Find the formula or simulate the process carefully.",
+   "cue": "matrices, digits, or a process described step by step"
+  },
+  "clue": "x to the power n faster than n multiplications",
+  "timeO": "O(log n)",
+  "spaceO": "O(1)",
+  "explanation": "Binary exponentiation uses the binary form of the exponent so each squaring step halves the remaining work.",
+  "hints": [
+   "If n is negative, invert x and make n positive.",
+   "Repeated squaring lets you halve the exponent each step.",
+   "When the current exponent bit is odd, multiply the answer by the current base."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "product-except-self": {
+  "statement": "Return an array where each element is the product of all other elements.",
+  "examples": [
+   {
+    "input": "nums = [1,2,3,4]",
+    "output": "[24,12,8,6]"
+   }
+  ],
+  "invariant": "every stored key answers one future question in constant time",
+  "technique": {
+   "name": "Prefix and suffix passes",
+   "structure": "Array",
+   "idea": "One pass from the left and one from the right give each position everything on both sides.",
+   "cue": "\"everything except this index\" or a value that depends on both sides"
+  },
+  "clue": "product of everything except index i, without division",
+  "timeO": "O(n)",
+  "spaceO": "O(1) extra excluding output",
+  "explanation": "This is a two-pass prefix/suffix product technique without division.",
+  "hints": [
+   "Build prefix products on the way in and suffix products on the way back."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "reconstruct-itinerary": {
+  "statement": "Reconstruct the itinerary starting from JFK using all tickets exactly once and choosing the lexicographically smallest valid route.",
+  "examples": [
+   {
+    "input": "tickets = [[\"MUC\",\"LHR\"],[\"JFK\",\"MUC\"],[\"SFO\",\"SJC\"],[\"LHR\",\"SFO\"]]",
+    "output": "[\"JFK\",\"MUC\",\"LHR\",\"SFO\",\"SJC\"]"
+   },
+   {
+    "input": "tickets = [[\"JFK\",\"SFO\"],[\"JFK\",\"ATL\"],[\"SFO\",\"ATL\"],[\"ATL\",\"JFK\"],[\"ATL\",\"SFO\"]]",
+    "output": "[\"JFK\",\"ATL\",\"JFK\",\"SFO\",\"ATL\",\"SFO\"]"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Eulerian path (Hierholzer)",
+   "structure": "Adjacency lists + stack",
+   "idea": "Walk edges until stuck, then back up; the reverse of finishing order is the path.",
+   "cue": "use every ticket / edge exactly once"
+  },
+  "clue": "use every ticket once, smallest order first",
+  "timeO": "O(E log E)",
+  "spaceO": "O(E)",
+  "explanation": "Hierholzer-style DFS builds the route in reverse while consuming edges exactly once, and sorted neighbors enforce lexical order.",
+  "hints": [
+   "You must use every edge exactly once.",
+   "That suggests an Eulerian-path style traversal.",
+   "Sort destinations so the DFS uses lexicographically smallest choices first."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "redundant-connection": {
+  "statement": "Return the edge that can be removed so the graph becomes a tree again.",
+  "examples": [
+   {
+    "input": "edges = [[1,2],[1,3],[2,3]]",
+    "output": "[2,3]"
+   },
+   {
+    "input": "edges = [[1,2],[2,3],[3,4],[1,4],[1,5]]",
+    "output": "[1,4]"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Union-Find",
+   "structure": "Disjoint-set forest",
+   "idea": "Merge components as edges arrive; an edge inside one component closes a cycle.",
+   "cue": "connected components, cycles in an undirected graph, or \"is it a tree?\""
+  },
+  "clue": "the edge that turned a tree into a cycle",
+  "timeO": "O(n * alpha(n))",
+  "spaceO": "O(n)",
+  "explanation": "Union-Find tracks connected components efficiently, so the first failed union reveals the cycle-forming edge.",
+  "hints": [
+   "A tree becomes invalid only when an added edge creates a cycle.",
+   "Union-Find can tell whether two nodes are already connected.",
+   "If an edge connects two nodes in the same set, that edge is redundant."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "regular-expression-matching": {
+  "statement": "Return true if the entire string matches a pattern containing lowercase letters, dot, and star.",
+  "examples": [
+   {
+    "input": "s = \"aa\", p = \"a\"",
+    "output": "false"
+   },
+   {
+    "input": "s = \"aa\", p = \"a*\"",
+    "output": "true"
+   },
+   {
+    "input": "s = \"ab\", p = \".*\"",
+    "output": "true"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "match with \".\" and \"*\"",
+  "timeO": "O(m * n)",
+  "spaceO": "O(m * n)",
+  "explanation": "The DP state asks whether suffix s[i:] matches suffix p[j:], with special branching when the next pattern token is star.",
+  "hints": [
+   "Match the string and pattern from the front or back using subproblems.",
+   "A dot matches any single character.",
+   "A star can mean zero of the previous token or one more of it."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "remove-nth-node-from-end-of-list": {
+  "statement": "Remove the nth node from the end of the list and return the head.",
+  "examples": [
+   {
+    "input": "head = [1,2,3,4,5], n = 2",
+    "output": "[1,2,3,5]"
+   },
+   {
+    "input": "head = [1], n = 1",
+    "output": "[]"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Linked list pointer rewiring",
+   "structure": "Linked list",
+   "idea": "Save next, redirect the link, advance; a dummy head removes edge cases.",
+   "cue": "reverse, merge, reorder or remove nodes in place"
+  },
+  "clue": "remove the n-th node from the end in one pass",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "A fixed gap between two pointers lets you locate the node right before the target in one pass.",
+  "hints": [
+   "Use a dummy head for simpler edge cases.",
+   "Move the right pointer n steps ahead first.",
+   "Then move both pointers until right reaches the end."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "reorder-list": {
+  "statement": "Reorder the list from L0→L1→…→Ln into L0→Ln→L1→Ln-1→L2→Ln-2→…",
+  "examples": [
+   {
+    "input": "head = [1,2,3,4]",
+    "output": "[1,4,2,3]"
+   },
+   {
+    "input": "head = [1,2,3,4,5]",
+    "output": "[1,5,2,4,3]"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Linked list pointer rewiring",
+   "structure": "Linked list",
+   "idea": "Save next, redirect the link, advance; a dummy head removes edge cases.",
+   "cue": "reverse, merge, reorder or remove nodes in place"
+  },
+  "clue": "interleave the front half with the reversed back half",
+  "timeO": "O(n)",
+  "spaceO": "O(1) extra",
+  "explanation": "This problem combines three linked-list skills: split with slow/fast pointers, reverse a chain, then weave two lists together.",
+  "hints": [
+   "Find the middle of the list first.",
+   "Reverse the second half.",
+   "Merge the two halves by alternating nodes."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "reverse-bits": {
+  "statement": "Reverse the bits of a given 32-bit unsigned integer and return the resulting value.",
+  "examples": [
+   {
+    "input": "n = 43261596",
+    "output": "964176192"
+   },
+   {
+    "input": "n = 4294967293",
+    "output": "3221225471"
+   }
+  ],
+  "invariant": "each bit position keeps its independent meaning",
+  "technique": {
+   "name": "Bit manipulation",
+   "structure": "Integer bits",
+   "idea": "XOR cancels pairs; n & (n − 1) drops the lowest set bit; shifts read bits.",
+   "cue": "pairs cancel, count/reverse bits, or add without +"
+  },
+  "clue": "reverse 32 bits",
+  "timeO": "O(1)",
+  "spaceO": "O(1)",
+  "explanation": "Bit reversal can be built incrementally by pulling bits from right to left in the input and pushing them leftward into the output.",
+  "hints": [
+   "Read the least significant bit repeatedly.",
+   "Shift the result left before appending the next extracted bit.",
+   "Because the input is fixed to 32 bits, repeat exactly 32 times."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "reverse-integer": {
+  "statement": "Reverse the digits of a signed 32-bit integer, returning 0 if the reversed value overflows.",
+  "examples": [
+   {
+    "input": "x = 123",
+    "output": "321"
+   },
+   {
+    "input": "x = -123",
+    "output": "-321"
+   }
+  ],
+  "invariant": "each calculation preserves the mathematical definition",
+  "technique": {
+   "name": "Math / simulation",
+   "structure": "Matrix or digits",
+   "idea": "Find the formula or simulate the process carefully.",
+   "cue": "matrices, digits, or a process described step by step"
+  },
+  "clue": "reverse digits within 32-bit limits",
+  "timeO": "O(log(x))",
+  "spaceO": "O(1)",
+  "explanation": "The solution builds the reversed number digit by digit while guarding every step against 32-bit signed overflow.",
+  "hints": [
+   "Pop the last digit with modulus and divide the number by 10 each step.",
+   "Before pushing the next digit, check whether multiplying the current result by 10 would overflow.",
+   "Handle positive and negative bounds separately because the 32-bit range is asymmetric."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "reverse-linked-list": {
+  "statement": "Reverse a singly linked list and return the new head.",
+  "examples": [
+   {
+    "input": "head = [1,2,3,4,5]",
+    "output": "[5,4,3,2,1]"
+   },
+   {
+    "input": "head = [1,2]",
+    "output": "[2,1]"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Linked list pointer rewiring",
+   "structure": "Linked list",
+   "idea": "Save next, redirect the link, advance; a dummy head removes edge cases.",
+   "cue": "reverse, merge, reorder or remove nodes in place"
+  },
+  "clue": "reverse the links of a list",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "Linked-list reversal is pure pointer manipulation: each node turns its next pointer backward to the previous node.",
+  "hints": [
+   "Track the previous node while walking forward.",
+   "Save the next node before changing pointers.",
+   "After rewiring, move both pointers forward."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "reverse-nodes-in-k-group": {
+  "statement": "Reverse nodes of a linked list k at a time and leave the final incomplete group unchanged.",
+  "examples": [
+   {
+    "input": "head = [1,2,3,4,5], k = 2",
+    "output": "[2,1,4,3,5]"
+   },
+   {
+    "input": "head = [1,2,3,4,5], k = 3",
+    "output": "[3,2,1,4,5]"
+   }
+  ],
+  "invariant": "every pointer update preserves the remaining reachable chain",
+  "technique": {
+   "name": "Linked list pointer rewiring",
+   "structure": "Linked list",
+   "idea": "Save next, redirect the link, advance; a dummy head removes edge cases.",
+   "cue": "reverse, merge, reorder or remove nodes in place"
+  },
+  "clue": "reverse every block of k nodes",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "This is pointer reversal in fixed-size windows: isolate a complete k-block, reverse the pointers inside it, then stitch the list back together.",
+  "hints": [
+   "Before reversing, make sure a full group of k nodes exists.",
+   "Reverse only that block, then connect it to the previous and next blocks.",
+   "A dummy node simplifies reconnecting the new group head."
+  ],
+  "pitfalls": [
+   "Save next pointers before rewiring links.",
+   "Use a dummy node when head changes are possible.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "rotate-image": {
+  "statement": "Rotate the n x n matrix by 90 degrees clockwise in place.",
+  "examples": [
+   {
+    "input": "matrix = [[1,2,3],[4,5,6],[7,8,9]]",
+    "output": "[[7,4,1],[8,5,2],[9,6,3]]"
+   },
+   {
+    "input": "matrix = [[5,1,9,11],[2,4,8,10],[13,3,6,7],[15,14,12,16]]",
+    "output": "[[15,13,2,5],[14,3,4,1],[12,6,8,9],[16,7,10,11]]"
+   }
+  ],
+  "invariant": "each calculation preserves the mathematical definition",
+  "technique": {
+   "name": "Math / simulation",
+   "structure": "Matrix or digits",
+   "idea": "Find the formula or simulate the process carefully.",
+   "cue": "matrices, digits, or a process described step by step"
+  },
+  "clue": "rotate a matrix 90° in place",
+  "timeO": "O(n^2)",
+  "spaceO": "O(1)",
+  "explanation": "Transposing swaps rows and columns, and reversing rows completes the 90-degree clockwise rotation without extra matrix storage.",
+  "hints": [
+   "A clockwise rotation can be decomposed into two matrix operations.",
+   "First transpose across the main diagonal.",
+   "Then reverse each row."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "rotting-oranges": {
+  "statement": "Return the minimum minutes needed until no fresh orange remains, or -1 if impossible.",
+  "examples": [
+   {
+    "input": "grid = [[2,1,1],[1,1,0],[0,1,1]]",
+    "output": "4"
+   },
+   {
+    "input": "grid = [[2,1,1],[0,1,1],[1,0,1]]",
+    "output": "-1"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Multi-source BFS",
+   "structure": "Queue seeded with every source",
+   "idea": "Start BFS from all sources at once; each layer is one unit of distance or time.",
+   "cue": "distance or minutes from the nearest of many starting cells"
+  },
+  "clue": "minutes until rot spreads from every rotten orange",
+  "timeO": "O(rows * cols)",
+  "spaceO": "O(rows * cols)",
+  "explanation": "Multi-source BFS models simultaneous spread from all rotten oranges, and traversal depth directly matches elapsed time.",
+  "hints": [
+   "All rotten oranges begin spreading at the same time.",
+   "Put every initially rotten orange into the queue first.",
+   "Each BFS level represents one minute of spread."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "same-tree": {
+  "statement": "Return true if two binary trees are structurally identical and have the same node values.",
+  "examples": [
+   {
+    "input": "p = [1,2,3], q = [1,2,3]",
+    "output": "true"
+   },
+   {
+    "input": "p = [1,2], q = [1,null,2]",
+    "output": "false"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree DFS (recursion)",
+   "structure": "Binary tree",
+   "idea": "Let each subtree return a summary; combine left and right at the node.",
+   "cue": "height, depth, paths, or \"for every node, check …\""
+  },
+  "clue": "same shape and values",
+  "timeO": "O(n)",
+  "spaceO": "O(h)",
+  "explanation": "Tree equality is a structural recursive check: every matching node requires equal values plus equal left and right subtrees.",
+  "hints": [
+   "If both nodes are null, that part matches.",
+   "If exactly one node is null, the trees differ.",
+   "Otherwise compare values and recurse on left and right children."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "search-a-2d-matrix": {
+  "statement": "Given a matrix with rows sorted and each row starting after the previous row ends, return true if target exists.",
+  "examples": [
+   {
+    "input": "matrix = [[1,3,5,7],[10,11,16,20],[23,30,34,60]], target = 3",
+    "output": "true"
+   },
+   {
+    "input": "matrix = [[1,3,5,7],[10,11,16,20],[23,30,34,60]], target = 13",
+    "output": "false"
+   }
+  ],
+  "invariant": "the answer, if it exists, stays inside the active boundary",
+  "technique": {
+   "name": "Binary search",
+   "structure": "Sorted range",
+   "idea": "Each comparison keeps only the half that can still hold the answer.",
+   "cue": "a sorted (or rotated sorted) array and an O(log n) requirement"
+  },
+  "clue": "a matrix that reads as one sorted list",
+  "timeO": "O(log(m * n))",
+  "spaceO": "O(1)",
+  "explanation": "The matrix ordering guarantees global sorted order across rows, so flattening by index preserves binary search.",
+  "hints": [
+   "Think of the matrix as one long sorted array.",
+   "Map a middle index back to row and column.",
+   "Use normal binary search rules after that."
+  ],
+  "pitfalls": [
+   "Keep the search boundary invariant clear.",
+   "Update left and right so the loop always shrinks.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "search-in-rotated-sorted-array": {
+  "statement": "Return the index of target in a rotated sorted array of unique values, or -1 if it is not present.",
+  "examples": [
+   {
+    "input": "nums = [4,5,6,7,0,1,2], target = 0",
+    "output": "4"
+   },
+   {
+    "input": "nums = [4,5,6,7,0,1,2], target = 3",
+    "output": "-1"
+   }
+  ],
+  "invariant": "the answer, if it exists, stays inside the active boundary",
+  "technique": {
+   "name": "Binary search",
+   "structure": "Sorted range",
+   "idea": "Each comparison keeps only the half that can still hold the answer.",
+   "cue": "a sorted (or rotated sorted) array and an O(log n) requirement"
+  },
+  "clue": "rotated sorted array, find a target in O(log n)",
+  "timeO": "O(log n)",
+  "spaceO": "O(1)",
+  "explanation": "The rotated array still preserves enough ordering to choose which half is searchable and eliminate the other half in each step.",
+  "hints": [
+   "At least one half is always sorted.",
+   "Decide whether the target belongs in the sorted half.",
+   "Discard the half that cannot contain the target."
+  ],
+  "pitfalls": [
+   "Keep the search boundary invariant clear.",
+   "Update left and right so the loop always shrinks.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "serialize-and-deserialize-binary-tree": {
+  "statement": "Write serialize(root), which turns a binary tree into a string, and deserialize(data), which rebuilds exactly the same tree from that string. Any string format works. The two functions run in separate programs, so only the string can carry the tree. Trees are shown in level order.",
+  "examples": [
+   {
+    "input": "root = [1,2,3,null,null,4,5]",
+    "output": "deserialize(serialize(root)) = [1,2,3,null,null,4,5]"
+   },
+   {
+    "input": "root = []",
+    "output": "deserialize(serialize(root)) = []"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree BFS (level order)",
+   "structure": "Queue",
+   "idea": "Process the tree one level at a time with a queue.",
+   "cue": "\"level by level\", \"right side view\", or the nearest node"
+  },
+  "clue": "turn a tree into a string and back",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Serialization works by recording both node values and missing-child positions, so deserialization can rebuild the exact original structure.",
+  "hints": [
+   "A traversal order plus null markers is enough to preserve tree structure.",
+   "Level-order with placeholders is easy to serialize and rebuild.",
+   "Deserialization should consume values in the same order they were encoded."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "set-matrix-zeroes": {
+  "statement": "If an element is 0, set its entire row and column to 0 in place.",
+  "examples": [
+   {
+    "input": "matrix = [[1,1,1],[1,0,1],[1,1,1]]",
+    "output": "[[1,0,1],[0,0,0],[1,0,1]]"
+   },
+   {
+    "input": "matrix = [[0,1,2,0],[3,4,5,2],[1,3,1,5]]",
+    "output": "[[0,0,0,0],[0,4,5,0],[0,3,1,0]]"
+   }
+  ],
+  "invariant": "each calculation preserves the mathematical definition",
+  "technique": {
+   "name": "Math / simulation",
+   "structure": "Matrix or digits",
+   "idea": "Find the formula or simulate the process carefully.",
+   "cue": "matrices, digits, or a process described step by step"
+  },
+  "clue": "zero every row and column that contains a 0",
+  "timeO": "O(m * n)",
+  "spaceO": "O(1)",
+  "explanation": "The matrix can store its own row and column zero-markers in the first row and first column, giving an in-place constant-space solution.",
+  "hints": [
+   "Using extra sets for rows and columns works, but the optimal solution reuses the matrix itself.",
+   "Use the first row and first column as marker storage.",
+   "Track separately whether the first row or first column originally contained a zero."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "single-number": {
+  "statement": "Return the element that appears exactly once when every other element appears twice.",
+  "examples": [
+   {
+    "input": "nums = [2,2,1]",
+    "output": "1"
+   },
+   {
+    "input": "nums = [4,1,2,1,2]",
+    "output": "4"
+   }
+  ],
+  "invariant": "each bit position keeps its independent meaning",
+  "technique": {
+   "name": "Bit manipulation",
+   "structure": "Integer bits",
+   "idea": "XOR cancels pairs; n & (n − 1) drops the lowest set bit; shifts read bits.",
+   "cue": "pairs cancel, count/reverse bits, or add without +"
+  },
+  "clue": "every value appears twice except one",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "Bitwise XOR is perfect here because pairs vanish, leaving only the value without a duplicate.",
+  "hints": [
+   "XOR of a number with itself is 0.",
+   "XOR of a number with 0 is the number itself.",
+   "If you XOR the entire array, all duplicate pairs cancel out."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "sliding-window-maximum": {
+  "statement": "Return the maximum value in every contiguous subarray of size k.",
+  "examples": [
+   {
+    "input": "nums = [1,3,-1,-3,5,3,6,7], k = 3",
+    "output": "[3,3,5,5,6,7]"
+   },
+   {
+    "input": "nums = [1], k = 1",
+    "output": "[1]"
+   }
+  ],
+  "invariant": "the current window always satisfies the rule you are tracking",
+  "technique": {
+   "name": "Monotonic deque",
+   "structure": "Deque of indexes",
+   "idea": "Keep candidates in decreasing order; the front is the window maximum.",
+   "cue": "maximum or minimum of every window of size k"
+  },
+  "clue": "maximum of every window of size k",
+  "timeO": "O(n)",
+  "spaceO": "O(k)",
+  "explanation": "A monotonic deque maintains window maximum candidates in decreasing order, so the front always gives the current answer.",
+  "hints": [
+   "A deque can store candidate indices for the max.",
+   "Remove indices that fall out of the window.",
+   "Remove smaller values from the back before pushing the new index."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "spiral-matrix": {
+  "statement": "Return all elements of the matrix in spiral order.",
+  "examples": [
+   {
+    "input": "matrix = [[1,2,3],[4,5,6],[7,8,9]]",
+    "output": "[1,2,3,6,9,8,7,4,5]"
+   },
+   {
+    "input": "matrix = [[1,2,3,4],[5,6,7,8],[9,10,11,12]]",
+    "output": "[1,2,3,4,8,12,11,10,9,5,6,7]"
+   }
+  ],
+  "invariant": "each calculation preserves the mathematical definition",
+  "technique": {
+   "name": "Math / simulation",
+   "structure": "Matrix or digits",
+   "idea": "Find the formula or simulate the process carefully.",
+   "cue": "matrices, digits, or a process described step by step"
+  },
+  "clue": "read a matrix in spiral order",
+  "timeO": "O(m * n)",
+  "spaceO": "O(1)",
+  "explanation": "A spiral traversal is just repeated perimeter traversal while the active rectangle shrinks inward after each side is processed.",
+  "hints": [
+   "Track the current top, bottom, left, and right boundaries.",
+   "Traverse one side at a time, then shrink that boundary.",
+   "After shrinking, check whether the boundaries still define a valid rectangle."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "subsets": {
+  "statement": "Return all possible subsets of an array of unique integers.",
+  "examples": [
+   {
+    "input": "nums = [1,2,3]",
+    "output": "[[],[1],[2],[1,2],[3],[1,3],[2,3],[1,2,3]]"
+   },
+   {
+    "input": "nums = [0]",
+    "output": "[[],[0]]"
+   }
+  ],
+  "invariant": "the current path represents exactly the choices made so far",
+  "technique": {
+   "name": "Backtracking",
+   "structure": "Recursion + path",
+   "idea": "Choose, explore, un-choose; prune branches that cannot work.",
+   "cue": "\"all combinations / permutations / subsets / placements\""
+  },
+  "clue": "every subset",
+  "timeO": "O(n * 2^n)",
+  "spaceO": "O(n)",
+  "explanation": "Backtracking explores the decision tree where each element is either chosen or not chosen, generating every subset.",
+  "hints": [
+   "For each number, either include it or skip it.",
+   "That means every index creates two recursive branches.",
+   "When you reach the end, save the current subset."
+  ],
+  "pitfalls": [
+   "Undo every choice before trying the next branch.",
+   "Stop recursion exactly when a complete candidate is built.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "subsets-ii": {
+  "statement": "Return all possible subsets of an array that may contain duplicates, without duplicate subsets in the answer.",
+  "examples": [
+   {
+    "input": "nums = [1,2,2]",
+    "output": "[[],[1],[2],[1,2],[2,2],[1,2,2]]"
+   },
+   {
+    "input": "nums = [0]",
+    "output": "[[],[0]]"
+   }
+  ],
+  "invariant": "the current path represents exactly the choices made so far",
+  "technique": {
+   "name": "Backtracking",
+   "structure": "Recursion + path",
+   "idea": "Choose, explore, un-choose; prune branches that cannot work.",
+   "cue": "\"all combinations / permutations / subsets / placements\""
+  },
+  "clue": "every subset without duplicate subsets",
+  "timeO": "O(n * 2^n)",
+  "spaceO": "O(n)",
+  "explanation": "Sorting groups duplicates together, which lets backtracking skip repeated branches and avoid duplicate subsets.",
+  "hints": [
+   "Sort the array so duplicates are adjacent.",
+   "When iterating choices at one depth, skip equal values you have already used at that depth.",
+   "Backtracking still works the same after that duplicate check."
+  ],
+  "pitfalls": [
+   "Undo every choice before trying the next branch.",
+   "Stop recursion exactly when a complete candidate is built.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "subtree-of-another-tree": {
+  "statement": "Return true if subRoot is a subtree of root.",
+  "examples": [
+   {
+    "input": "root = [3,4,5,1,2], subRoot = [4,1,2]",
+    "output": "true"
+   },
+   {
+    "input": "root = [3,4,5,1,2,null,null,null,null,0], subRoot = [4,1,2]",
+    "output": "false"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "Tree DFS (recursion)",
+   "structure": "Binary tree",
+   "idea": "Let each subtree return a summary; combine left and right at the node.",
+   "cue": "height, depth, paths, or \"for every node, check …\""
+  },
+  "clue": "does one tree appear inside another?",
+  "timeO": "O(n * m)",
+  "spaceO": "O(h)",
+  "explanation": "This combines tree traversal with tree equality checking: search every possible root candidate and compare structures recursively.",
+  "hints": [
+   "You already know how to compare two trees for exact equality.",
+   "At each node in root, ask whether the subtree there matches subRoot.",
+   "If not, recurse into the left and right subtree."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "sum-of-two-integers": {
+  "statement": "Return the sum of two integers without using the + or - operators.",
+  "examples": [
+   {
+    "input": "a = 1, b = 2",
+    "output": "3"
+   },
+   {
+    "input": "a = 2, b = 3",
+    "output": "5"
+   }
+  ],
+  "invariant": "each bit position keeps its independent meaning",
+  "technique": {
+   "name": "Bit manipulation",
+   "structure": "Integer bits",
+   "idea": "XOR cancels pairs; n & (n − 1) drops the lowest set bit; shifts read bits.",
+   "cue": "pairs cancel, count/reverse bits, or add without +"
+  },
+  "clue": "add without + or −",
+  "timeO": "O(1)",
+  "spaceO": "O(1)",
+  "explanation": "Bitwise addition works by separating sum-without-carry from carry generation, then folding the carry back in until the result stabilizes.",
+  "hints": [
+   "XOR adds bits without carrying.",
+   "AND finds positions where a carry is needed.",
+   "Shift the carry left and repeat until no carry remains."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "surrounded-regions": {
+  "statement": "Capture all regions surrounded by X by flipping enclosed O cells to X.",
+  "examples": [
+   {
+    "input": "board = [[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"O\",\"O\",\"X\"],[\"X\",\"X\",\"O\",\"X\"],[\"X\",\"O\",\"X\",\"X\"]]",
+    "output": "[[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"O\",\"X\",\"X\"]]"
+   },
+   {
+    "input": "board = [[\"X\"]]",
+    "output": "[[\"X\"]]"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Grid DFS / BFS",
+   "structure": "Grid + visited set",
+   "idea": "Treat cells as nodes; flood-fill each region once.",
+   "cue": "islands, regions or areas in a 2-D grid"
+  },
+  "clue": "capture regions not connected to the border",
+  "timeO": "O(rows * cols)",
+  "spaceO": "O(rows * cols)",
+  "explanation": "This is border-reachability on a grid: protected cells are the O regions that remain connected to the boundary.",
+  "hints": [
+   "Any O connected to the border cannot be captured.",
+   "Mark all border-connected O cells first.",
+   "Then flip unmarked O to X and restore the marked cells."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "swim-in-rising-water": {
+  "statement": "Return the minimum time until you can reach the bottom-right cell from the top-left cell.",
+  "examples": [
+   {
+    "input": "grid = [[0,2],[1,3]]",
+    "output": "3"
+   },
+   {
+    "input": "grid = [[0,1,2,3,4],[24,23,22,21,5],[12,13,14,15,16],[11,17,18,19,20],[10,9,8,7,6]]",
+    "output": "16"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Dijkstra's shortest path",
+   "structure": "Heap of (distance, node)",
+   "idea": "Always settle the closest unsettled node next.",
+   "cue": "weighted edges and the cheapest/fastest route"
+  },
+  "clue": "minimise the highest cell on a path",
+  "timeO": "O(n^2 log n)",
+  "spaceO": "O(n^2)",
+  "explanation": "This is Dijkstra-style best-first search where path cost is defined by the maximum elevation encountered rather than a sum.",
+  "hints": [
+   "Reaching a cell costs the maximum elevation seen on the chosen path so far.",
+   "You want the path that minimizes that maximum value.",
+   "A min-heap can expand the currently best reachable state first."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "target-sum": {
+  "statement": "Return the number of different expressions that evaluate to the target by placing + or - before each number.",
+  "examples": [
+   {
+    "input": "nums = [1,1,1,1,1], target = 3",
+    "output": "5"
+   },
+   {
+    "input": "nums = [1], target = 1",
+    "output": "1"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "ways to assign + and − to hit a target",
+  "timeO": "O(n * sum(nums))",
+  "spaceO": "O(n * sum(nums))",
+  "explanation": "This DP counts ways across two state dimensions: position in the array and accumulated sum so far.",
+  "hints": [
+   "At each number, you have two choices: add it or subtract it.",
+   "That means each state branches into two next states.",
+   "Memoize by index and current total to avoid recomputing subproblems."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "task-scheduler": {
+  "statement": "Return the minimum CPU intervals needed to complete all tasks with a cooldown of n.",
+  "examples": [
+   {
+    "input": "tasks = [\"A\",\"A\",\"A\",\"B\",\"B\",\"B\"], n = 2",
+    "output": "8"
+   },
+   {
+    "input": "tasks = [\"A\",\"C\",\"A\",\"B\",\"D\",\"B\"], n = 1",
+    "output": "6"
+   }
+  ],
+  "invariant": "the root always holds the highest-priority item for the operation",
+  "technique": {
+   "name": "Greedy choice",
+   "structure": "Running variables (often after sorting)",
+   "idea": "Make the locally best move; prove it never hurts later choices.",
+   "cue": "a single pass where the best local move is safe"
+  },
+  "clue": "least time with a cooldown between equal tasks",
+  "timeO": "O(m log 26)",
+  "spaceO": "O(26)",
+  "explanation": "A max-heap prioritizes the most constrained remaining task, while a queue enforces cooldown release times.",
+  "hints": [
+   "You want to run the task with the highest remaining count whenever possible.",
+   "A cooldown queue can track when a task becomes available again.",
+   "If nothing is available, time must still advance through idle slots."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "time-based-key-value-store": {
+  "statement": "Design a time-based key-value store that can set values with timestamps and retrieve the latest value at or before a timestamp.",
+  "examples": [
+   {
+    "input": "set(\"foo\",\"bar\",1), get(\"foo\",1)",
+    "output": "\"bar\""
+   },
+   {
+    "input": "set(\"foo\",\"bar2\",4), get(\"foo\",4), get(\"foo\",5)",
+    "output": "\"bar2\", \"bar2\""
+   }
+  ],
+  "invariant": "the answer, if it exists, stays inside the active boundary",
+  "technique": {
+   "name": "Binary search",
+   "structure": "Sorted range",
+   "idea": "Each comparison keeps only the half that can still hold the answer.",
+   "cue": "a sorted (or rotated sorted) array and an O(log n) requirement"
+  },
+  "clue": "latest value at or before a timestamp",
+  "timeO": "O(1) set, O(log n) get",
+  "spaceO": "O(n)",
+  "explanation": "Each key has a sorted history by timestamp, so binary search can find the right version efficiently.",
+  "hints": [
+   "Store all values for a key in timestamp order.",
+   "The get operation needs the latest timestamp not greater than the query time.",
+   "That is exactly a binary search on the timestamp list."
+  ],
+  "pitfalls": [
+   "Keep the search boundary invariant clear.",
+   "Update left and right so the loop always shrinks.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "top-k-frequent-elements": {
+  "statement": "Return the k most frequent elements in the array.",
+  "examples": [
+   {
+    "input": "nums = [1,1,1,2,2,3], k = 2",
+    "output": "[1,2]"
+   }
+  ],
+  "invariant": "every stored key answers one future question in constant time",
+  "technique": {
+   "name": "Frequency counting",
+   "structure": "Hash map of counts",
+   "idea": "Two things match when their counts match; buckets of counts give top-k in O(n).",
+   "cue": "anagrams, \"most frequent\", or comparing letter counts"
+  },
+  "clue": "the k most frequent values, faster than sorting",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "Hash the frequencies, then use buckets indexed by frequency to collect the top k values in linear time.",
+  "hints": [
+   "Count first, then group numbers by frequency."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "trapping-rain-water": {
+  "statement": "Given an elevation map, compute how much water it can trap after raining.",
+  "examples": [
+   {
+    "input": "height = [0,1,0,2,1,0,1,3,2,1,2,1]",
+    "output": "6"
+   },
+   {
+    "input": "height = [4,2,0,3,2,5]",
+    "output": "9"
+   }
+  ],
+  "invariant": "each pointer move discards a region that cannot improve the answer",
+  "technique": {
+   "name": "Two pointers from both ends",
+   "structure": "Sorted array",
+   "idea": "Move the pointer whose move can still improve the answer; each move discards a region.",
+   "cue": "a sorted array, a palindrome, or a pair/triple with a target sum"
+  },
+  "clue": "water above each bar depends on the tallest bar on each side",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "The smaller side limits the guaranteed water level, so two pointers let you compute trapped water in one pass with constant extra space.",
+  "hints": [
+   "Water level at an index depends on the tallest wall to the left and right.",
+   "Track leftMax and rightMax while shrinking inward.",
+   "Move the side with the smaller current height."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "two-sum": {
+  "statement": "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.",
+  "examples": [
+   {
+    "input": "nums = [2,7,11,15], target = 9",
+    "output": "[0,1]"
+   },
+   {
+    "input": "nums = [3,2,4], target = 6",
+    "output": "[1,2]"
+   },
+   {
+    "input": "nums = [3,3], target = 6",
+    "output": "[0,1]"
+   }
+  ],
+  "invariant": "every stored key answers one future question in constant time",
+  "technique": {
+   "name": "Hash map lookup",
+   "structure": "Hash map / set",
+   "idea": "Remember what you have seen so each later question is answered in O(1).",
+   "cue": "find a pair, a complement, or a repeat without a second loop"
+  },
+  "clue": "find two indexes whose values add to a target",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "A hash map lets you look up the needed complement in O(1) while scanning once.",
+  "hints": [
+   "Think about what number you need to complete the target.",
+   "Store previously seen numbers in a map.",
+   "Check the complement before inserting the current number."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "two-sum-ii-input-array-is-sorted": {
+  "statement": "Given a 1-indexed sorted array of integers, return the indices of the two numbers that add up to the target.",
+  "examples": [
+   {
+    "input": "numbers = [2,7,11,15], target = 9",
+    "output": "[1,2]"
+   },
+   {
+    "input": "numbers = [2,3,4], target = 6",
+    "output": "[1,3]"
+   }
+  ],
+  "invariant": "each pointer move discards a region that cannot improve the answer",
+  "technique": {
+   "name": "Two pointers from both ends",
+   "structure": "Sorted array",
+   "idea": "Move the pointer whose move can still improve the answer; each move discards a region.",
+   "cue": "a sorted array, a palindrome, or a pair/triple with a target sum"
+  },
+  "clue": "sorted array, pair with a target sum",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "Sorting gives monotonic behavior, so two pointers can converge to the target in one pass.",
+  "hints": [
+   "Because the array is sorted, you can decide which side to move after each sum.",
+   "If the sum is too small, move left forward.",
+   "If the sum is too large, move right backward."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "unique-paths": {
+  "statement": "Return the number of unique paths from the top-left to the bottom-right of the grid.",
+  "examples": [
+   {
+    "input": "m = 3, n = 6",
+    "output": "21"
+   },
+   {
+    "input": "m = 3, n = 3",
+    "output": "6"
+   }
+  ],
+  "invariant": "each cell is final before another state depends on it",
+  "technique": {
+   "name": "2-D dynamic programming",
+   "structure": "2-D table",
+   "idea": "dp[i][j] answers the problem for two prefixes (or a grid cell).",
+   "cue": "two strings, a grid, or a choice per item with a capacity"
+  },
+  "clue": "paths across a grid moving right or down",
+  "timeO": "O(m * n)",
+  "spaceO": "O(n)",
+  "explanation": "This grid DP builds the path count for each position from its neighboring subproblems, using repeated addition across rows and columns.",
+  "hints": [
+   "You can only move right or down.",
+   "So each cell depends only on the cell above and the cell to the left.",
+   "A 1-D rolling DP array is enough because each row depends on the current row and the row below or above, depending on iteration direction."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "valid-anagram": {
+  "statement": "Return true if t is an anagram of s, otherwise return false.",
+  "examples": [
+   {
+    "input": "s = \"anagram\", t = \"nagaram\"",
+    "output": "true"
+   },
+   {
+    "input": "s = \"rat\", t = \"car\"",
+    "output": "false"
+   }
+  ],
+  "invariant": "every stored key answers one future question in constant time",
+  "technique": {
+   "name": "Frequency counting",
+   "structure": "Hash map of counts",
+   "idea": "Two things match when their counts match; buckets of counts give top-k in O(n).",
+   "cue": "anagrams, \"most frequent\", or comparing letter counts"
+  },
+  "clue": "same letters with the same counts",
+  "timeO": "O(n)",
+  "spaceO": "O(1) for fixed alphabet",
+  "explanation": "Hashing works here as frequency counting: equal frequency maps mean the strings are anagrams.",
+  "hints": [
+   "If the lengths differ, the answer is immediately false.",
+   "Count letters in one string and subtract with the other."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "valid-palindrome": {
+  "statement": "Return true if the string is a palindrome after converting uppercase letters to lowercase and removing non-alphanumeric characters.",
+  "examples": [
+   {
+    "input": "s = \"A man, a plan, a canal: Panama\"",
+    "output": "true"
+   },
+   {
+    "input": "s = \"race a car\"",
+    "output": "false"
+   }
+  ],
+  "invariant": "each pointer move discards a region that cannot improve the answer",
+  "technique": {
+   "name": "Two pointers from both ends",
+   "structure": "Sorted array",
+   "idea": "Move the pointer whose move can still improve the answer; each move discards a region.",
+   "cue": "a sorted array, a palindrome, or a pair/triple with a target sum"
+  },
+  "clue": "reads the same from both ends",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "This problem fits two pointers because you compare mirrored positions while shrinking the search space from both ends.",
+  "hints": [
+   "Use one pointer at the start and one at the end.",
+   "Skip characters that are not letters or digits.",
+   "Compare lowercase versions before moving inward."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "valid-parentheses": {
+  "statement": "Return true if the input string has valid opening and closing brackets in the correct order.",
+  "examples": [
+   {
+    "input": "s = \"()\"",
+    "output": "true"
+   },
+   {
+    "input": "s = \"()[]{}\"",
+    "output": "true"
+   },
+   {
+    "input": "s = \"(]\"",
+    "output": "false"
+   }
+  ],
+  "invariant": "the stack top is always the next thing that must match or resolve",
+  "technique": {
+   "name": "Stack",
+   "structure": "Stack",
+   "idea": "The most recent unresolved item is the next one to match or evaluate.",
+   "cue": "matching brackets, nested structure, or evaluating an expression"
+  },
+  "clue": "every bracket closes the most recent open one",
+  "timeO": "O(n)",
+  "spaceO": "O(n)",
+  "explanation": "A stack naturally models nested structure because the latest opening bracket must be closed first.",
+  "hints": [
+   "Opening brackets should be pushed onto a stack.",
+   "A closing bracket must match the most recent unmatched opening bracket.",
+   "The stack must be empty at the end for the string to be valid."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "valid-parenthesis-string": {
+  "statement": "Return true if the string can be valid when each * may act as (, ), or an empty string.",
+  "examples": [
+   {
+    "input": "s = \"(*)\"",
+    "output": "true"
+   },
+   {
+    "input": "s = \"(*))\"",
+    "output": "true"
+   }
+  ],
+  "invariant": "after each choice, an optimal answer is still reachable",
+  "technique": {
+   "name": "Greedy choice",
+   "structure": "Running variables (often after sorting)",
+   "idea": "Make the locally best move; prove it never hurts later choices.",
+   "cue": "a single pass where the best local move is safe"
+  },
+  "clue": "can \"*\" make the brackets valid? (track a range of open counts)",
+  "timeO": "O(n)",
+  "spaceO": "O(1)",
+  "explanation": "The greedy invariant keeps the lowest and highest possible open-count after each character, which is enough to determine feasibility.",
+  "hints": [
+   "Track a range of how many open parentheses are still possible.",
+   "A left parenthesis increases both bounds.",
+   "A star can increase, decrease, or leave the count unchanged."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "valid-sudoku": {
+  "statement": "Determine if a partially filled 9x9 Sudoku board is valid.",
+  "examples": [
+   {
+    "input": "board = [...]",
+    "output": "true"
+   }
+  ],
+  "invariant": "every stored key answers one future question in constant time",
+  "technique": {
+   "name": "Hash map lookup",
+   "structure": "Hash map / set",
+   "idea": "Remember what you have seen so each later question is answered in O(1).",
+   "cue": "find a pair, a complement, or a repeat without a second loop"
+  },
+  "clue": "no repeated digit in a row, column or box",
+  "timeO": "O(1)",
+  "spaceO": "O(1)",
+  "explanation": "Encode row, column, and box occupancy in sets. Any repeat breaks validity.",
+  "hints": [
+   "Track digits seen in rows, columns, and 3x3 boxes."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "validate-binary-search-tree": {
+  "statement": "Return true if the binary tree is a valid binary search tree, otherwise return false.",
+  "examples": [
+   {
+    "input": "root = [2,1,3]",
+    "output": "true"
+   },
+   {
+    "input": "root = [5,1,4,null,null,3,6]",
+    "output": "false"
+   }
+  ],
+  "invariant": "the value returned by a node correctly summarizes its whole subtree",
+  "technique": {
+   "name": "BST ordering",
+   "structure": "Binary search tree",
+   "idea": "Left < node < right lets you discard a whole subtree, and in-order is sorted.",
+   "cue": "a binary search tree and a value, a range, or the k-th smallest"
+  },
+  "clue": "is every node inside its allowed range?",
+  "timeO": "O(n)",
+  "spaceO": "O(h)",
+  "explanation": "BST validation is a range-check DFS, where each recursive call tightens the allowed minimum and maximum bounds.",
+  "hints": [
+   "Each node inherits a valid numeric range from its ancestors.",
+   "The left subtree must stay strictly below the current value.",
+   "The right subtree must stay strictly above the current value."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "walls-and-gates": {
+  "statement": "Fill each empty room with the distance to its nearest gate.",
+  "examples": [
+   {
+    "input": "rooms = [[2147483647,-1,0,2147483647],[2147483647,2147483647,2147483647,-1],[2147483647,-1,2147483647,-1],[0,-1,2147483647,2147483647]]",
+    "output": "[[3,-1,0,1],[2,2,1,-1],[1,-1,2,-1],[0,-1,3,4]]"
+   },
+   {
+    "input": "rooms = [[-1]]",
+    "output": "[[-1]]"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Multi-source BFS",
+   "structure": "Queue seeded with every source",
+   "idea": "Start BFS from all sources at once; each layer is one unit of distance or time.",
+   "cue": "distance or minutes from the nearest of many starting cells"
+  },
+  "clue": "distance from every room to its nearest gate",
+  "timeO": "O(rows * cols)",
+  "spaceO": "O(rows * cols)",
+  "explanation": "Multi-source BFS from all gates simultaneously guarantees the first assigned distance for each room is the nearest one.",
+  "hints": [
+   "Starting BFS from every empty room is too expensive.",
+   "Instead, start BFS from every gate at once.",
+   "The first time you reach a room is its shortest distance to any gate."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "word-break": {
+  "statement": "Return true if the string can be segmented into one or more dictionary words.",
+  "examples": [
+   {
+    "input": "s = \"leetcode\", wordDict = [\"leet\",\"code\"]",
+    "output": "true"
+   },
+   {
+    "input": "s = \"applepenapple\", wordDict = [\"apple\",\"pen\"]",
+    "output": "true"
+   }
+  ],
+  "invariant": "each DP state stores the best answer for its exact subproblem",
+  "technique": {
+   "name": "1-D dynamic programming",
+   "structure": "Array (or two variables)",
+   "idea": "The answer at i depends on a few earlier answers; build from small to large.",
+   "cue": "count ways, best total, or \"can we reach i?\" along a sequence"
+  },
+  "clue": "can the string be split into dictionary words?",
+  "timeO": "O(n * m * k)",
+  "spaceO": "O(n)",
+  "explanation": "This 1-D DP works backward through the string and marks positions that can reach a valid full segmentation.",
+  "hints": [
+   "Let dp[i] mean whether s[i:] can be segmented.",
+   "For each position, try matching each dictionary word there.",
+   "If a word matches and the remainder is valid, then dp[i] is true."
+  ],
+  "pitfalls": [
+   "Define the DP state before the recurrence.",
+   "Verify base cases before filling transitions.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "word-ladder": {
+  "statement": "Return the length of the shortest transformation sequence from beginWord to endWord, changing one character at a time using only words from the list.",
+  "examples": [
+   {
+    "input": "beginWord = \"hit\", endWord = \"cog\", wordList = [\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"]",
+    "output": "5"
+   },
+   {
+    "input": "beginWord = \"hit\", endWord = \"cog\", wordList = [\"hot\",\"dot\",\"dog\",\"lot\",\"log\"]",
+    "output": "0"
+   }
+  ],
+  "invariant": "visited nodes are never processed as new work again",
+  "technique": {
+   "name": "Graph traversal (DFS/BFS)",
+   "structure": "Adjacency list + visited map",
+   "idea": "Visit every reachable node once, keeping a map from original to visited.",
+   "cue": "copying a graph or exploring an implicit graph of states"
+  },
+  "clue": "fewest one-letter changes from begin to end (BFS)",
+  "timeO": "O(n * m * 26)",
+  "spaceO": "O(n)",
+  "explanation": "This is shortest path in an unweighted graph, where each BFS layer represents one transformation step.",
+  "hints": [
+   "Each word is a graph node.",
+   "An edge exists when two words differ by exactly one character.",
+   "BFS gives the shortest number of transformations."
+  ],
+  "pitfalls": [
+   "Mark visited at the right time to avoid repeated work.",
+   "Confirm whether edges are directed, weighted, or grid-adjacent.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "word-search": {
+  "statement": "Return true if the word exists in the board by moving horizontally or vertically without reusing a cell.",
+  "examples": [
+   {
+    "input": "board = [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], word = \"ABCCED\"",
+    "output": "true"
+   },
+   {
+    "input": "board = [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], word = \"ABCB\"",
+    "output": "false"
+   }
+  ],
+  "invariant": "the current path represents exactly the choices made so far",
+  "technique": {
+   "name": "Backtracking",
+   "structure": "Recursion + path",
+   "idea": "Choose, explore, un-choose; prune branches that cannot work.",
+   "cue": "\"all combinations / permutations / subsets / placements\""
+  },
+  "clue": "does a path of adjacent letters spell the word?",
+  "timeO": "O(rows * cols * 4^L)",
+  "spaceO": "O(L)",
+  "explanation": "This is DFS backtracking on a grid: build a path character by character, reject invalid moves early, and undo visited marks on return.",
+  "hints": [
+   "Try each cell as a possible starting point.",
+   "Mark a cell as visited while it is on the current path.",
+   "Undo that visit mark when backing out of the recursive call."
+  ],
+  "pitfalls": [
+   "Undo every choice before trying the next branch.",
+   "Stop recursion exactly when a complete candidate is built.",
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ },
+ "word-search-ii": {
+  "statement": "Return all words from the given list that can be formed in the board using adjacent cells.",
+  "examples": [
+   {
+    "input": "board = [[\"o\",\"a\",\"a\",\"n\"],[\"e\",\"t\",\"a\",\"e\"],[\"i\",\"h\",\"k\",\"r\"],[\"i\",\"f\",\"l\",\"v\"]], words = [\"oath\",\"pea\",\"eat\",\"rain\"]",
+    "output": "[\"eat\",\"oath\"]"
+   },
+   {
+    "input": "board = [[\"a\",\"b\"],[\"c\",\"d\"]], words = [\"abcb\"]",
+    "output": "[]"
+   }
+  ],
+  "invariant": "the path from root to node spells the prefix currently matched",
+  "technique": {
+   "name": "Trie",
+   "structure": "Trie (prefix tree)",
+   "idea": "Share prefixes; each path from the root spells a prefix.",
+   "cue": "prefix queries, wildcard search, or many words on one board"
+  },
+  "clue": "find many words on one letter board",
+  "timeO": "Exponential with trie pruning",
+  "spaceO": "O(total letters in trie)",
+  "explanation": "The trie shares prefix checks across all words, and DFS on the board only continues along paths that still match some word prefix.",
+  "hints": [
+   "Searching each word independently is too repetitive.",
+   "Store all words in a trie so shared prefixes reuse the same search work.",
+   "During DFS, stop immediately if the current board path is not a trie prefix."
+  ],
+  "pitfalls": [
+   "Watch edge cases: empty input, one item, duplicates, and boundary indexes."
+  ]
+ }
+}

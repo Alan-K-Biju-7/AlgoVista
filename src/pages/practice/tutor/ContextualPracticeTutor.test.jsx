@@ -234,4 +234,42 @@ describe('ContextualPracticeTutor', () => {
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  test('climbs the hint ladder one rung per request and shares the trace sentence with consent', async () => {
+    const levels = [];
+    const onAsk = vi.fn(async (request) => {
+      levels.push(request.hintLevel);
+      return tutorEnvelope({ hintLevel: request.hintLevel, warnings: ['ai-site-daily-limit'] });
+    });
+    const getTraceDiagnosis = vi.fn(async () => ({ text: 'Trace: `i` first differs on line 3: yours is 1, the reference has 0.', line: 3 }));
+    render(
+      <ContextualPracticeTutor
+        problem={problem}
+        code="function solve() { return [1, 1]; }"
+        testResults={[{ passed: false, kind: 'wrong-answer', input: '[[3,3],6]', expected: '[0,1]', got: '[1,1]' }]}
+        onAsk={onAsk}
+        getTraceDiagnosis={getTraceDiagnosis}
+        online
+      />
+    );
+
+    expect(screen.getByRole('checkbox', { name: /Include where my code first goes wrong/ })).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Next hint: Nudge' }));
+    await screen.findByRole('button', { name: 'Next hint: Question' });
+    expect(onAsk.mock.calls[0][0].context.execution.firstMismatch).toMatch(/first differs on line 3/);
+    expect(screen.getByText(/Last shared: Trace:/)).toBeInTheDocument();
+    expect(screen.getAllByText(/today’s free AI allowance/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next hint: Question' }));
+    await screen.findByRole('button', { name: 'Next hint: Key line' });
+    expect(levels).toEqual([0, 1]);
+
+    // Turning the switch off sends no trace sentence.
+    fireEvent.click(screen.getByRole('checkbox', { name: /Include where my code first goes wrong/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next hint: Key line' }));
+    await screen.findByRole('button', { name: 'Next hint: Pseudocode' });
+    expect(getTraceDiagnosis).toHaveBeenCalledTimes(2);
+    expect(onAsk.mock.calls[2][0].context.execution.firstMismatch ?? '').not.toMatch(/Trace:/);
+    expect(levels).toEqual([0, 1, 2]);
+  });
 });

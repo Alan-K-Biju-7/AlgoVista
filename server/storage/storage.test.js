@@ -694,3 +694,36 @@ test('migration 5 adds the review schedule columns with range checks', () => {
   assert.match(sql, /BETWEEN 130 AND 300/);
   assert.match(sql, /review_interval_days SMALLINT NOT NULL DEFAULT 0/);
 });
+
+test('rate limits count per window and keys are stored only as digests', async (t) => {
+  let now = BASE_TIME;
+  const { storage } = await localFixture(t, { clock: () => now });
+  const take = () => storage.consumeRateLimit({ key: 'login:ip:203.0.113.9', windowMs: 60_000, limit: 2 });
+  assert.equal((await take()).allowed, true);
+  const second = await take();
+  assert.deepEqual([second.allowed, second.remaining], [true, 0]);
+  const third = await take();
+  assert.equal(third.allowed, false);
+  assert.equal(third.retryAfterSeconds, 60);
+  now += 61_000;
+  assert.equal((await take()).allowed, true);
+  assert.ok([...storage.adapter.rateLimits.keys()].every((key) => !key.includes('203.0.113.9')));
+  await assert.rejects(storage.consumeRateLimit({ key: 'x', windowMs: 10, limit: 1 }));
+});
+
+test('the answer cache returns stored answers until they expire', async (t) => {
+  let now = BASE_TIME;
+  const { storage } = await localFixture(t, { clock: () => now });
+  assert.equal(await storage.getCachedAnswer('q1'), null);
+  assert.equal(await storage.putCachedAnswer('q1', { message: 'hi' }, 120_000), true);
+  assert.deepEqual(await storage.getCachedAnswer('q1'), { message: 'hi' });
+  now += 121_000;
+  assert.equal(await storage.getCachedAnswer('q1'), null);
+  assert.equal(await storage.putCachedAnswer('big', { message: 'x'.repeat(20_000) }), false);
+});
+
+test('migration 6 creates the shared rate-limit and cache tables', () => {
+  const sql = POSTGRES_MIGRATIONS.find((m) => m.version === 6).statements.join('\n');
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS algovista_rate_limits/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS algovista_ai_cache/);
+});

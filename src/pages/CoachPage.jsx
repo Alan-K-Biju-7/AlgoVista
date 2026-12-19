@@ -136,10 +136,14 @@ export default function CoachPage() {
       });
       const coachReply = cleanCoachText(response.reply);
       const isOffline = response.provider === 'offline-tutor';
-      const hasLiveAnswer = (isOffline || ['ai-provider', 'coach-guidance'].includes(response.provider))
+      const hasLiveAnswer = (isOffline || ['ai-provider', 'ai-cache', 'coach-guidance'].includes(response.provider))
         && !isUnhelpfulCoachReply(coachReply, coachMessage);
       const providerLabel = isOffline
-        ? 'Offline guidance · live AI not available'
+        ? response.limitReached === 'user'
+          ? 'Built-in tutor · you have used today’s AI answers'
+          : response.limitReached === 'site'
+            ? 'Built-in tutor · today’s free AI allowance is used up'
+            : 'Offline guidance · live AI not available'
         : response.provider === 'coach-guidance' ? 'Coach guidance' : 'AI-generated coaching';
       setMessages((prev) => [
         ...prev,

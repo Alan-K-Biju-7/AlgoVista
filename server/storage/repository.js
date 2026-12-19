@@ -722,6 +722,50 @@ class StorageRepository {
       : { ok: true, kind: this.kind };
   }
 
+  /**
+   * Fixed-window counter shared by every server instance (on Postgres), so
+   * limits hold on serverless platforms where memory is per instance. Keys
+   * are digested, so client addresses are never stored.
+   */
+  async consumeRateLimit({ key, windowMs, limit }) {
+    await this.ready();
+    const window = integerInRange(windowMs, 'windowMs', 1000, 7 * 24 * 60 * 60 * 1000);
+    const max = integerInRange(limit, 'limit', 1, 10_000_000);
+    const now = this.clock();
+    const { count, resetAt } = await this.adapter.incrementRateLimit(
+      digestSecret(requiredText(key, 'rateLimitKey', 512), this.tokenPepper),
+      now,
+      window
+    );
+    return {
+      allowed: count <= max,
+      count,
+      remaining: Math.max(0, max - count),
+      resetAt,
+      retryAfterSeconds: Math.max(1, Math.ceil((resetAt - now) / 1000)),
+    };
+  }
+
+  /** Read a cached tutor answer (non-personal requests only). */
+  async getCachedAnswer(key) {
+    await this.ready();
+    return this.adapter.findCachedAnswer(digestSecret(requiredText(key, 'cacheKey', 4096), this.tokenPepper), this.clock());
+  }
+
+  async putCachedAnswer(key, value, ttlMs = 7 * 24 * 60 * 60 * 1000) {
+    await this.ready();
+    const text = JSON.stringify(value);
+    if (text.length > 16_000) return false;
+    const now = this.clock();
+    await this.adapter.storeCachedAnswer(
+      digestSecret(requiredText(key, 'cacheKey', 4096), this.tokenPepper),
+      text,
+      now + integerInRange(ttlMs, 'ttlMs', 60_000, 30 * 24 * 60 * 60 * 1000),
+      now
+    );
+    return true;
+  }
+
   async close() {
     if (this.initializePromise) await this.initializePromise.catch(() => {});
     if (typeof this.adapter.close === 'function') await this.adapter.close();

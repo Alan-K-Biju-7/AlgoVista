@@ -289,6 +289,9 @@ function warningCopy(value) {
     'provider-response-empty': 'The live tutor returned no usable explanation, so AlgoVista substituted safe fallback guidance.',
     'provider-solution-blocked': 'A complete solution was withheld to protect your learning attempt.',
     'backend-unavailable': 'The tutor service is unavailable, so this response stayed in your browser.',
+    'ai-user-daily-limit': 'You have used today’s AI answers, so the built-in tutor answered. It resets in 24 hours.',
+    'ai-site-daily-limit': 'AlgoVista has reached today’s free AI allowance, so the built-in tutor answered. It resets tomorrow.',
+    'provider-unavailable': 'The AI service did not respond, so the built-in tutor answered.',
   };
   return warnings[value] || humanizeToken(value);
 }
@@ -571,6 +574,8 @@ function ComposerStatus({ online, connected, error }) {
  * Plain strings and the original structured response fields remain supported for
  * embedders that have not migrated yet.
  */
+const HINT_RUNGS = ['Nudge', 'Question', 'Key line', 'Pseudocode'];
+
 export default function ContextualPracticeTutor({
   open = true,
   onClose,
@@ -589,6 +594,7 @@ export default function ContextualPracticeTutor({
   onFeedback,
   onVisualAction,
   onNextExercise,
+  getTraceDiagnosis,
   initialMessages = [],
   onMessagesChange,
   conversationKey,
@@ -623,6 +629,16 @@ export default function ContextualPracticeTutor({
   const currentMode = TUTOR_MODES.find((item) => item.id === activeMode) || TUTOR_MODES[0];
   const canIncludeCode = Boolean(code && String(code).trim());
   const codeWillBeIncluded = includeCode && canIncludeCode;
+  const hasFailure = Array.isArray(testResults) && testResults.some((r) => r && r.passed === false);
+  const [includeTrace, setIncludeTrace] = useState(true);
+  const [sharedTrace, setSharedTrace] = useState('');
+  const traceWillBeIncluded = includeTrace && hasFailure && typeof getTraceDiagnosis === 'function';
+  // Highest hint rung the tutor has given in this conversation.
+  const highestRung = messages
+    .filter((message) => message.role === 'assistant')
+    .map((message) => Number(message.content?.hintLevel))
+    .filter((level) => Number.isInteger(level) && level >= 0 && level <= 3)
+    .reduce((max, level) => Math.max(max, level), -1);
 
   useEffect(() => {
     if (previousConversationRef.current === currentConversationKey) return;
@@ -713,7 +729,7 @@ export default function ContextualPracticeTutor({
     }
   };
 
-  const askTutor = useCallback(async (question, appendUserMessage = true) => {
+  const askTutor = useCallback(async (question, appendUserMessage = true, { nextRung = false } = {}) => {
     const trimmedQuestion = String(question || '').trim();
     if (!trimmedQuestion || loading || !isOnline || typeof onAsk !== 'function') return;
 
@@ -739,10 +755,30 @@ export default function ContextualPracticeTutor({
     requestControllerRef.current?.abort();
     const controller = new AbortController();
     requestControllerRef.current = controller;
+    // With consent, ground the question in where the code first goes wrong.
+    let traceText = '';
+    if (traceWillBeIncluded) {
+      try {
+        traceText = (await getTraceDiagnosis())?.text || '';
+      } catch {
+        traceText = '';
+      }
+      if (controller.signal.aborted) return;
+    }
+    setSharedTrace(traceText);
+    const execution = buildExecutionContext(
+      language,
+      testResults,
+      codeWillBeIncluded ? String(code) : ''
+    );
+    if (traceText) execution.firstMismatch = traceText;
     const request = {
       version: 2,
       question: trimmedQuestion,
       mode: activeMode,
+      // The ladder climbs only when asked for the next hint; other questions
+      // stay on the current rung.
+      hintLevel: nextRung ? Math.min(3, highestRung + 1) : Math.max(0, highestRung),
       privacy: {
         shareCode: codeWillBeIncluded,
         shareHistory,
@@ -751,11 +787,7 @@ export default function ContextualPracticeTutor({
       context: {
         problem: buildProblemContext(problem),
         learner: stripSensitiveFields(learnerContext),
-        execution: buildExecutionContext(
-          language,
-          testResults,
-          codeWillBeIncluded ? String(code) : ''
-        ),
+        execution,
       },
       ...(shareHistory ? { history: serializeUserHistory(priorHistoryMessages) } : {}),
       coachingState: {
@@ -805,6 +837,9 @@ export default function ContextualPracticeTutor({
     problem,
     shareHistory,
     testResults,
+    traceWillBeIncluded,
+    getTraceDiagnosis,
+    highestRung,
   ]);
 
   const fillQuestion = (question) => {
@@ -975,6 +1010,45 @@ export default function ContextualPracticeTutor({
           <div className="av-tutor__offline" role="status">
             <span aria-hidden="true">◌</span><div><b>You are offline</b><small>Your draft is safe. Reconnect to send it.</small></div>
           </div>
+        )}
+        <div className="av-tutor__ladder" role="group" aria-label="Hint ladder">
+          <ol>
+            {HINT_RUNGS.map((rung, index) => (
+              <li
+                key={rung}
+                className={index <= highestRung ? 'is-given' : index === highestRung + 1 ? 'is-next' : ''}
+                aria-current={index === highestRung ? 'step' : undefined}
+              >
+                {rung}
+              </li>
+            ))}
+          </ol>
+          <button
+            type="button"
+            onClick={() => askTutor(highestRung >= 0 ? 'Give me the next hint.' : 'Give me a first hint.', true, { nextRung: true })}
+            disabled={highestRung >= 3 || loading || !isOnline || typeof onAsk !== 'function'}
+          >
+            {highestRung >= 3 ? 'All hints given' : `Next hint: ${HINT_RUNGS[highestRung + 1]}`}
+          </button>
+          <small>One step at a time, never a full solution.</small>
+        </div>
+        {hasFailure && typeof getTraceDiagnosis === 'function' && (
+          <label className="av-tutor__consent">
+            <input
+              type="checkbox"
+              checked={includeTrace}
+              onChange={(event) => setIncludeTrace(event.target.checked)}
+            />
+            <span className="av-tutor__switch" aria-hidden="true"><i /></span>
+            <span>
+              <b>Include where my code first goes wrong</b>
+              <small>
+                {sharedTrace
+                  ? `Last shared: ${sharedTrace}`
+                  : 'Sends one sentence from the trace (the first variable that differs). Your code stays private unless shared below.'}
+              </small>
+            </span>
+          </label>
         )}
         <label className={`av-tutor__consent ${!canIncludeCode ? 'is-disabled' : ''}`}>
           <input

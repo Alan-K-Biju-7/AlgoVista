@@ -514,6 +514,61 @@ class PostgresStorageAdapter {
     }));
   }
 
+  async incrementRateLimit(keyDigest, now, windowMs) {
+    await this.ready();
+    const nowIso = new Date(now).toISOString();
+    const nextReset = new Date(now + windowMs).toISOString();
+    try {
+      const result = await this.getPool().query(
+        `INSERT INTO algovista_rate_limits (key, count, reset_at) VALUES ($1, 1, $2)
+         ON CONFLICT (key) DO UPDATE SET
+           count = CASE WHEN algovista_rate_limits.reset_at <= $3 THEN 1 ELSE algovista_rate_limits.count + 1 END,
+           reset_at = CASE WHEN algovista_rate_limits.reset_at <= $3 THEN $2 ELSE algovista_rate_limits.reset_at END
+         RETURNING count, reset_at`,
+        [keyDigest, nextReset, nowIso]
+      );
+      // Occasionally clear windows that ended long ago.
+      if (Math.random() < 0.01) {
+        this.getPool().query("DELETE FROM algovista_rate_limits WHERE reset_at < $1::timestamptz - interval '1 day'", [nowIso]).catch(() => {});
+      }
+      const row = result.rows[0];
+      return { count: Number(row.count), resetAt: Date.parse(asIso(row.reset_at)) };
+    } catch (error) {
+      throw translatePostgresError(error, 'rate limit');
+    }
+  }
+
+  async findCachedAnswer(keyDigest, now) {
+    await this.ready();
+    try {
+      const result = await this.getPool().query(
+        `UPDATE algovista_ai_cache SET hits = hits + 1
+         WHERE key = $1 AND expires_at > $2
+         RETURNING value`,
+        [keyDigest, new Date(now).toISOString()]
+      );
+      return result.rows[0] ? JSON.parse(result.rows[0].value) : null;
+    } catch (error) {
+      throw translatePostgresError(error, 'answer cache');
+    }
+  }
+
+  async storeCachedAnswer(keyDigest, text, expiresAt, now) {
+    await this.ready();
+    try {
+      await this.getPool().query(
+        `INSERT INTO algovista_ai_cache (key, value, expires_at, created_at) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, expires_at = EXCLUDED.expires_at`,
+        [keyDigest, text, new Date(expiresAt).toISOString(), new Date(now).toISOString()]
+      );
+      if (Math.random() < 0.01) {
+        this.getPool().query('DELETE FROM algovista_ai_cache WHERE expires_at < $1', [new Date(now).toISOString()]).catch(() => {});
+      }
+    } catch (error) {
+      throw translatePostgresError(error, 'answer cache');
+    }
+  }
+
   async healthCheck() {
     await this.ready();
     await this.getPool().query('SELECT 1');

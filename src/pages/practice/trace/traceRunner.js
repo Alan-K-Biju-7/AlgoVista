@@ -9,9 +9,9 @@ export const TRACE_STEP_LIMIT = 4000;
  * runTrace({ language, code, input, expected, compare, inPlaceArg })
  *   -> { steps, truncated, result, error }
  */
-export async function runTrace({ language, code, input, expected = null, compare = 'exact', inPlaceArg = null, maxSteps = TRACE_STEP_LIMIT }) {
+export async function runTrace({ language, code, input, expected = null, compare = 'exact', inPlaceArg = null, harness = null, maxSteps = TRACE_STEP_LIMIT }) {
   const testCase = { input, expected };
-  const options = { compare, inPlaceArg, trace: true, maxSteps };
+  const options = { compare, inPlaceArg, harness, trace: true, maxSteps };
   let results;
   if (language === 'python') {
     results = await runPythonTestsAsync(code, [testCase], { ...options, timeoutMs: 15_000 });

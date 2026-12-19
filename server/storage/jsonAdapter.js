@@ -735,6 +735,33 @@ class JsonStorageAdapter {
     }));
   }
 
+  // Rate limits and the answer cache stay in memory for the local adapter:
+  // it serves one process, and none of this needs to survive a restart.
+  async incrementRateLimit(keyDigest, now, windowMs) {
+    this.rateLimits ||= new Map();
+    if (this.rateLimits.size > 50_000) {
+      for (const [k, v] of this.rateLimits) if (v.resetAt <= now) this.rateLimits.delete(k);
+    }
+    const current = this.rateLimits.get(keyDigest);
+    const entry = !current || current.resetAt <= now ? { count: 0, resetAt: now + windowMs } : current;
+    entry.count += 1;
+    this.rateLimits.set(keyDigest, entry);
+    return { count: entry.count, resetAt: entry.resetAt };
+  }
+
+  async findCachedAnswer(keyDigest, now) {
+    const hit = this.answerCache?.get(keyDigest);
+    if (!hit || hit.expiresAt <= now) return null;
+    hit.hits += 1;
+    return JSON.parse(hit.text);
+  }
+
+  async storeCachedAnswer(keyDigest, text, expiresAt) {
+    this.answerCache ||= new Map();
+    if (this.answerCache.size >= 2000) this.answerCache.delete(this.answerCache.keys().next().value);
+    this.answerCache.set(keyDigest, { text, expiresAt, hits: 0 });
+  }
+
   async close() {
     await this.queue;
   }

@@ -39,6 +39,7 @@ const {
   resolveCanonicalProblem,
 } = require('./tutor');
 const { validateTutorHttpRequest } = require('./tutor/httpContract');
+const { groundedProblemFields } = require('./tutor/knowledge');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const BUILD_DIR = path.join(ROOT_DIR, 'build');
@@ -65,6 +66,19 @@ const TUTOR_RATE_LIMITER = new FixedWindowRateLimiter({ windowMs: 60 * 1000 });
 const DAILY_AI_RATE_LIMITER = new FixedWindowRateLimiter({ windowMs: 24 * 60 * 60 * 1000 });
 const LEARNER_WRITE_RATE_LIMITER = new FixedWindowRateLimiter({ windowMs: 60 * 1000 });
 const AI_DAILY_REQUEST_LIMIT = boundedEnvironmentInteger('AI_DAILY_REQUEST_LIMIT', 150, 10, 100_000);
+// Site-wide cap on AI provider calls per day, to stay inside a free tier.
+// Past it (or past a learner's own daily limit) the offline tutor answers.
+const AI_GLOBAL_DAILY_LIMIT = boundedEnvironmentInteger('AI_GLOBAL_DAILY_LIMIT', 1000, 10, 10_000_000);
+const AI_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function takeGlobalAiSlot() {
+  const result = await countRateLimit('ai-global:all', DAILY_AI_RATE_LIMITER, AI_GLOBAL_DAILY_LIMIT);
+  return result.allowed;
+}
+
+function normaliseQuestion(text) {
+  return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 400);
+}
 const MAX_PROVIDER_CONCURRENCY = boundedEnvironmentInteger('AI_PROVIDER_CONCURRENCY', 4, 1, 16);
 const MAX_PROVIDER_QUEUE = boundedEnvironmentInteger('AI_PROVIDER_QUEUE_LIMIT', 40, 1, 200);
 const MAX_BODY_BYTES = 64 * 1024;
@@ -225,9 +239,19 @@ async function getAuthenticatedSession(req, { requireCsrf = false } = {}) {
   return user ? { user, session, token } : { error: 'unauthenticated' };
 }
 
-function consumeRateLimit(req, res, origin, limiter, { prefix, limit, userId = null }) {
+// Limits are counted in storage (shared across instances on Postgres). If
+// storage is unreachable, the per-instance in-memory limiter still applies.
+async function countRateLimit(key, limiter, limit) {
+  try {
+    return await storage.consumeRateLimit({ key, windowMs: limiter.windowMs, limit });
+  } catch {
+    return limiter.consume(key, limit);
+  }
+}
+
+async function consumeRateLimit(req, res, origin, limiter, { prefix, limit, userId = null }) {
   const identity = userId ? `user:${userId}` : `ip:${getClientAddress(req)}`;
-  const result = limiter.consume(`${prefix}:${identity}`, limit);
+  const result = await countRateLimit(`${prefix}:${identity}`, limiter, limit);
   if (result.allowed) return result;
   sendJson(
     res,
@@ -362,7 +386,7 @@ function prepareCoachTurn({ message, concept, progress, history, tutorProfile })
 // deterministic offline tutor, so signed-in learners always get guidance.
 async function coachReply(input) {
   const turn = prepareCoachTurn(input);
-  if (getProviderConfig().enabled) {
+  if (getProviderConfig().enabled && input.aiAllowed !== false) {
     try {
       const completion = await withProviderSlot(() => requestChatCompletion({
         messages: turn.messages,
@@ -409,6 +433,13 @@ async function callTutorProvider(turn) {
   };
 }
 
+function effectiveHintLevel(body) {
+  const requested = Number.isInteger(body.hintLevel) ? body.hintLevel : (['quiz', 'review'].includes(body.mode) ? 0 : 1);
+  const consumed = Array.isArray(body.coachingState?.consumedHintLevels) ? body.coachingState.consumedHintLevels : [];
+  const highest = consumed.length ? Math.max(...consumed.filter(Number.isInteger)) : -1;
+  return Math.max(0, Math.min(3, requested, body.version === 2 ? highest + 1 : 3));
+}
+
 function canonicalTutorRequest(body, canonicalProblem, trustedLearner = {}) {
   const learner = body.context.learner || {};
 
@@ -423,7 +454,9 @@ function canonicalTutorRequest(body, canonicalProblem, trustedLearner = {}) {
       retainConversation: false,
     },
     context: {
-      problem: canonicalProblem,
+      // Server-owned facts, unlocked rung by rung; canonical metadata last so
+      // nothing can override the catalog.
+      problem: { ...groundedProblemFields(canonicalProblem.id, effectiveHintLevel(body)), ...canonicalProblem },
       execution: body.context.execution || {},
       learner: { ...learner, ...trustedLearner },
     },
@@ -456,14 +489,14 @@ async function handleApi(req, res, url, origin, requestId) {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/auth/register') {
-    if (!consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, { prefix: 'register', limit: 5 })) return;
+    if (!await consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, { prefix: 'register', limit: 5 })) return;
     const body = await parseBody(req);
     const validationError = validateAuthInput(body, true);
     if (validationError) {
       sendJson(res, 400, { error: validationError }, origin);
       return;
     }
-    if (!consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, {
+    if (!await consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, {
       prefix: 'register-email',
       limit: 3,
       userId: authIdentity(body.email),
@@ -499,14 +532,14 @@ async function handleApi(req, res, url, origin, requestId) {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/auth/login') {
-    if (!consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, { prefix: 'login', limit: 10 })) return;
+    if (!await consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, { prefix: 'login', limit: 10 })) return;
     const body = await parseBody(req);
     const validationError = validateAuthInput(body, false);
     if (validationError) {
       sendJson(res, 400, { error: validationError }, origin);
       return;
     }
-    if (!consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, {
+    if (!await consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, {
       prefix: 'login-email',
       limit: 10,
       userId: authIdentity(body.email),
@@ -607,7 +640,7 @@ async function handleApi(req, res, url, origin, requestId) {
   if (req.method === 'PATCH' && url.pathname === '/api/progress') {
     const authenticated = await requireUser(req, res, origin, { csrf: true });
     if (!authenticated) return;
-    if (!consumeRateLimit(req, res, origin, LEARNER_WRITE_RATE_LIMITER, {
+    if (!await consumeRateLimit(req, res, origin, LEARNER_WRITE_RATE_LIMITER, {
       prefix: 'learner-write',
       limit: 120,
       userId: authenticated.user.id,
@@ -662,7 +695,7 @@ async function handleApi(req, res, url, origin, requestId) {
   if (req.method === 'PATCH' && url.pathname === '/api/practice-progress') {
     const authenticated = await requireUser(req, res, origin, { csrf: true });
     if (!authenticated) return;
-    if (!consumeRateLimit(req, res, origin, LEARNER_WRITE_RATE_LIMITER, {
+    if (!await consumeRateLimit(req, res, origin, LEARNER_WRITE_RATE_LIMITER, {
       prefix: 'learner-write',
       limit: 120,
       userId: authenticated.user.id,
@@ -740,7 +773,7 @@ async function handleApi(req, res, url, origin, requestId) {
   if (req.method === 'PATCH' && ['/api/settings', '/api/tutor-profile'].includes(url.pathname)) {
     const authenticated = await requireUser(req, res, origin, { csrf: true });
     if (!authenticated) return;
-    if (!consumeRateLimit(req, res, origin, LEARNER_WRITE_RATE_LIMITER, {
+    if (!await consumeRateLimit(req, res, origin, LEARNER_WRITE_RATE_LIMITER, {
       prefix: 'learner-write',
       limit: 120,
       userId: authenticated.user.id,
@@ -766,25 +799,22 @@ async function handleApi(req, res, url, origin, requestId) {
     if (!authenticated) return;
     const user = authenticated.user;
     const quotaChecks = [];
-    const ipQuota = consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
+    const ipQuota = await consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
       prefix: 'tutor-ip',
       limit: 60,
     });
     if (!ipQuota) return;
     quotaChecks.push(ipQuota);
-    const accountQuota = consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
+    const accountQuota = await consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
       prefix: 'tutor-account',
       limit: 30,
       userId: user.id,
     });
     if (!accountQuota) return;
     quotaChecks.push(accountQuota);
-    const dailyQuota = consumeRateLimit(req, res, origin, DAILY_AI_RATE_LIMITER, {
-      prefix: 'ai-daily',
-      limit: AI_DAILY_REQUEST_LIMIT,
-      userId: user.id,
-    });
-    if (!dailyQuota) return;
+    // Past a learner's daily AI allowance the offline tutor still answers,
+    // so the daily limit switches the source instead of returning 429.
+    const dailyQuota = await countRateLimit(`ai-daily:user:${user.id}`, DAILY_AI_RATE_LIMITER, AI_DAILY_REQUEST_LIMIT);
     quotaChecks.push(dailyQuota);
 
     try {
@@ -849,19 +879,38 @@ async function handleApi(req, res, url, origin, requestId) {
       let tutor = createOfflineTutorResponse(turn.request, turn.grounding);
       let source = 'local-fallback';
       let degraded = true;
+      const addWarning = (warning) => {
+        tutor = { ...tutor, warnings: [...new Set([...tutor.warnings, warning])].slice(0, 6) };
+      };
 
-      if (getProviderConfig().enabled) {
-        try {
-          const generated = await callTutorProvider(turn);
-          tutor = generated.tutor;
-          degraded = tutor.warnings.some((warning) => warning === 'offline-tutor' || warning.startsWith('provider-'));
-          source = degraded ? 'local-fallback' : 'ai-provider';
-        } catch (error) {
-          if (!(error instanceof AiProviderError)) {
-            tutor = {
-              ...tutor,
-              warnings: [...new Set([...tutor.warnings, 'provider-unavailable'])].slice(0, 6),
-            };
+      // Answers to requests that carry nothing personal (no code, no history)
+      // are shared through a cache, so repeated questions cost no AI calls.
+      const cacheable = !turn.request.privacy.shareCode && !turn.request.history.length;
+      const cacheKey = cacheable ? JSON.stringify([
+        'tutor-v2', canonicalProblem.id, turn.request.mode, turn.request.hintLevel, language,
+        normaliseQuestion(turn.request.question), turn.request.execution.firstMismatch,
+        turn.request.execution.input, turn.request.execution.verdict, getProviderConfig().model,
+      ]) : null;
+      const cached = cacheKey ? await storage.getCachedAnswer(cacheKey).catch(() => null) : null;
+
+      if (cached?.message) {
+        tutor = { ...cached, hintLevel: Math.min(cached.hintLevel ?? 0, turn.request.hintLevel) };
+        source = 'ai-cache';
+        degraded = false;
+      } else if (getProviderConfig().enabled) {
+        if (!dailyQuota.allowed) {
+          addWarning('ai-user-daily-limit');
+        } else if (!await takeGlobalAiSlot()) {
+          addWarning('ai-site-daily-limit');
+        } else {
+          try {
+            const generated = await callTutorProvider(turn);
+            tutor = generated.tutor;
+            degraded = tutor.warnings.some((warning) => warning === 'offline-tutor' || warning.startsWith('provider-'));
+            source = degraded ? 'local-fallback' : 'ai-provider';
+            if (!degraded && cacheKey) await storage.putCachedAnswer(cacheKey, tutor, AI_CACHE_TTL_MS).catch(() => {});
+          } catch (error) {
+            if (!(error instanceof AiProviderError)) addWarning('provider-unavailable');
           }
         }
       }
@@ -969,26 +1018,37 @@ async function handleApi(req, res, url, origin, requestId) {
       return;
     }
 
-    if (!consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
+    if (!await consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
       prefix: 'coach-ip',
       limit: 60,
     })) return;
-    if (!consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
+    if (!await consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
       prefix: 'coach-account',
       limit: 30,
       userId: authenticated.user.id,
     })) return;
-    if (!consumeRateLimit(req, res, origin, DAILY_AI_RATE_LIMITER, {
-      prefix: 'ai-daily',
-      limit: AI_DAILY_REQUEST_LIMIT,
-      userId: authenticated.user.id,
-    })) return;
+    const dailyQuota = await countRateLimit(`ai-daily:user:${authenticated.user.id}`, DAILY_AI_RATE_LIMITER, AI_DAILY_REQUEST_LIMIT);
     const progress = await conceptProgressMap(authenticated.user.id);
     const tutorProfile = await storage.getTutorProfile(authenticated.user.id);
     const concept = body.concept || null;
     const history = Array.isArray(body.history) ? body.history : [];
 
-    const coach = await coachReply({ message, concept, progress, history, tutorProfile });
+    const conceptKey = typeof concept === 'string' ? concept : concept?.id || concept?.title || '';
+    const cacheKey = !history.length
+      ? JSON.stringify(['coach-v1', String(conceptKey).slice(0, 160), normaliseQuestion(message), getProviderConfig().model])
+      : null;
+    const cached = cacheKey ? await storage.getCachedAnswer(cacheKey).catch(() => null) : null;
+    let coach;
+    if (cached?.reply) {
+      coach = { ...cached, provider: 'ai-cache', usage: null };
+    } else {
+      const aiAllowed = dailyQuota.allowed && (!getProviderConfig().enabled || await takeGlobalAiSlot());
+      coach = await coachReply({ message, concept, progress, history, tutorProfile, aiAllowed });
+      if (!aiAllowed) coach.limitReached = dailyQuota.allowed ? 'site' : 'user';
+      if (cacheKey && coach.provider === 'ai-provider') {
+        await storage.putCachedAnswer(cacheKey, { ...coach, usage: null }, AI_CACHE_TTL_MS).catch(() => {});
+      }
+    }
     sendJson(res, 200, coach, origin);
     return;
   }

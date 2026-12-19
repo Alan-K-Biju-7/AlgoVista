@@ -173,6 +173,26 @@ const POSTGRES_MIGRATIONS = Object.freeze([
           CONSTRAINT algovista_practice_review_interval CHECK (review_interval_days BETWEEN 0 AND 365)`,
     ]),
   }),
+  Object.freeze({
+    version: 6,
+    name: 'shared-rate-limits-and-answer-cache',
+    statements: Object.freeze([
+      `CREATE TABLE IF NOT EXISTS algovista_rate_limits (
+        key TEXT PRIMARY KEY,
+        count INTEGER NOT NULL CONSTRAINT algovista_rate_limit_count CHECK (count >= 0),
+        reset_at TIMESTAMPTZ NOT NULL
+      )`,
+      'CREATE INDEX IF NOT EXISTS algovista_rate_limits_reset_idx ON algovista_rate_limits (reset_at)',
+      `CREATE TABLE IF NOT EXISTS algovista_ai_cache (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL CONSTRAINT algovista_ai_cache_size CHECK (length(value) <= 16000),
+        expires_at TIMESTAMPTZ NOT NULL,
+        hits INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL
+      )`,
+      'CREATE INDEX IF NOT EXISTS algovista_ai_cache_expires_idx ON algovista_ai_cache (expires_at)',
+    ]),
+  }),
 ]);
 
 async function runPostgresMigrations(client) {

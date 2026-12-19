@@ -240,7 +240,16 @@ function normalizeTutorRequest(input, trustedOptions = {}) {
     version: input.version === 2 ? 2 : 1,
     mode,
     question: cleanText(rawQuestion, LIMITS.question),
-    hintLevel: clampInteger(input.hintLevel, 0, 3, defaultHintLevel),
+    // The hint ladder cannot be skipped: at most one rung above the highest
+    // rung already given in this attempt.
+    // Version 2 requests carry the attempt's coaching state, so the ladder
+    // cannot be skipped: at most one rung above the highest rung given.
+    hintLevel: input.version === 2 && (input.context?.problem?.id || input.problem?.id)
+      ? Math.min(
+        clampInteger(input.hintLevel, 0, 3, defaultHintLevel),
+        highestConsumedHint(input.coachingState?.consumedHintLevels) + 1
+      )
+      : clampInteger(input.hintLevel, 0, 3, defaultHintLevel),
     // Authorization cannot be supplied inside an HTTP request body. The API
     // layer may opt in only after checking deterministic server-side state.
     solutionPolicy: trusted.allowSolution === true ? 'explain-after-attempt' : 'withhold',
@@ -265,6 +274,12 @@ function normalizeTutorRequest(input, trustedOptions = {}) {
         : [],
     },
   };
+}
+
+function highestConsumedHint(levels) {
+  if (!Array.isArray(levels)) return -1;
+  const valid = levels.map((level) => clampInteger(level, 0, 3, -1)).filter((level) => level >= 0);
+  return valid.length ? Math.max(...valid) : -1;
 }
 
 module.exports = {
