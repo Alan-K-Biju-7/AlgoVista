@@ -18,14 +18,14 @@ test('bubble sort asks before each step, scores the answer, then shows the step'
   expect(screen.getByRole('button', { name: 'Step' })).toBeDisabled();
 
   fireEvent.click(screen.getByRole('button', { name: 'Yes, swap' }));
-  expect(screen.getByRole('status')).toHaveTextContent('Right.');
+  expect(within(screen.getByRole('region', { name: 'Predict the next step' })).getByRole('status')).toHaveTextContent('Right.');
   expect(screen.getByText(/1\/1 right/)).toBeInTheDocument();
   expect(screen.getByText(/Swapped positions 0 and 1/)).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Step' }));
   // Now [1, 5, 4, 2, 8]: 5 > 4 swaps; answering "no" is wrong.
   fireEvent.click(screen.getByRole('button', { name: 'No, leave them' }));
-  expect(screen.getByRole('status')).toHaveTextContent('Not quite: Yes, swap.');
+  expect(within(screen.getByRole('region', { name: 'Predict the next step' })).getByRole('status')).toHaveTextContent('Not quite: Yes, swap.');
   expect(screen.getByText(/1\/2 right/)).toBeInTheDocument();
 
   const stored = JSON.parse(window.localStorage.getItem('algovista.predict.v1'));
@@ -52,5 +52,5 @@ test('binary search asks which half the search continues in', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Step' }));
   const group = screen.getByRole('group', { name: /mid = 4 and A\[mid\] = 16/ });
   fireEvent.click(within(group).getByRole('button', { name: 'Search the right half' }));
-  expect(screen.getByRole('status')).toHaveTextContent('Right.');
+  expect(within(screen.getByRole('region', { name: 'Predict the next step' })).getByRole('status')).toHaveTextContent('Right.');
 });

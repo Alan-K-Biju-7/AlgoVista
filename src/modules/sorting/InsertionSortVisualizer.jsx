@@ -184,7 +184,7 @@ function InsertionSortVisualizer() {
             </div>
           </div>
 
-          <p style={{ fontSize: '0.82rem', color: '#a5b4fc', lineHeight: 1.6 }}>{message}</p>
+          <p role="status" aria-live="polite" style={{ fontSize: '0.82rem', color: '#a5b4fc', lineHeight: 1.6 }}>{message}</p>
           <p style={{ marginTop: '0.5rem', fontSize: '0.82rem', color: 'var(--text-primary)', lineHeight: 1.6 }}>{stepExplanation}</p>
           <div style={{ marginTop: '0.75rem', fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.8 }}>
             <div>i = {i} &nbsp;|&nbsp; j = {j} &nbsp;|&nbsp; phase = {phase}</div>

@@ -87,3 +87,9 @@ test('pseudocode is plain language for every problem', () => {
     for (const step of steps) assert.doesNotMatch(step, /\bfunction\b|=>|\bdef\b|;\s*$/, `${id}: ${step}`);
   }
 });
+
+test('the concept coach never answers in debug mode', () => {
+  const { prepareCoachTurn } = require('../aiTurns');
+  const turn = prepareCoachTurn({ message: 'When should I use a monotonic stack?', concept: null, progress: {}, history: [], tutorProfile: { preferredMode: 'debug' } });
+  assert.equal(turn.request.mode, 'socratic');
+});

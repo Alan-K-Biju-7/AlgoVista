@@ -390,7 +390,15 @@
 @media (max-width: 420px) {
   .app-header { padding-inline: 0.75rem; }
 
-  .app-account__identity { display: none; }
+  /* Hidden visually on small screens but still read out, so the link keeps a name. */
+  .app-account__identity {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 520px) {
@@ -402,4 +410,11 @@
   .app-footer__links {
     width: 100%;
   }
+}
+
+/* At least one screen tall, so the footer starts below the fold and does not
+   jump down when a lazily loaded page fills in. */
+.app-main {
+  flex: 1;
+  min-height: calc(100vh - 4rem);
 }

@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-anonymous-default-export
 export default {
   id: 'find-median-from-data-stream',
   title: 'Find Median From Data Stream',

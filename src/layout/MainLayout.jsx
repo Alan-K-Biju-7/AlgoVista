@@ -49,12 +49,13 @@ export default function MainLayout({ children }) {
 
       <header className="app-header">
 
-        <Link to="/" className="app-brand" aria-label="AlgoVista home">
-          <div className="app-brand__mark">
+        <Link to="/" className="app-brand">
+          <div className="app-brand__mark" aria-hidden="true">
             <span>A</span>
           </div>
           <span className="app-brand__word">
             Algo<span style={{ color: 'var(--accent)' }}>Vista</span>
+            <span className="sr-only"> home</span>
           </span>
         </Link>
 
@@ -67,7 +68,6 @@ export default function MainLayout({ children }) {
                 key={to}
                 to={to}
                 aria-current={active ? 'page' : undefined}
-                aria-label={locked ? `${label} (sign in required)` : label}
                 className={`${active ? 'app-nav__link is-active' : 'app-nav__link'} ${locked ? 'is-locked' : ''}`.trim()}
               >
                 <span>{label}</span>
@@ -78,7 +78,7 @@ export default function MainLayout({ children }) {
         </nav>
 
         {auth?.isAuthenticated ? (
-          <div className="app-account" aria-label="Signed-in learner account">
+          <div className="app-account" role="group" aria-label="Signed-in learner account">
             <span className="app-account__avatar" aria-hidden="true">{initials || 'AV'}</span>
             <span className="app-account__identity">
               <b>{auth.user.name}</b>
@@ -92,7 +92,6 @@ export default function MainLayout({ children }) {
           <Link
             className="app-account app-account--guest"
             to="/coach"
-            aria-label="Sign in to sync progress and unlock AI coaching"
           >
             <span className="app-account__avatar" aria-hidden="true">↗</span>
             <span className="app-account__identity">
@@ -131,7 +130,7 @@ export default function MainLayout({ children }) {
         </div>
       )}
 
-      <main id="main-content" ref={mainRef} tabIndex="-1" style={{ flex: 1 }}>{children}</main>
+      <main id="main-content" ref={mainRef} tabIndex="-1" className="app-main">{children}</main>
 
       <footer className="app-footer">
         <div className="app-footer__brand">

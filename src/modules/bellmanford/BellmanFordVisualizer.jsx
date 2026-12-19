@@ -88,7 +88,7 @@ export default function BellmanFordVisualizer() {
     [edges, currentStep]
   );
 
-  const negCycleEdges = currentStep?.negCycleEdges || [];
+  const negCycleEdges = useMemo(() => currentStep?.negCycleEdges || [], [currentStep]);
   const isDone = currentStep?.phase === 'done';
   const hasNegativeCycle = negCycleEdges.length > 0;
   const affectedNodes = useMemo(

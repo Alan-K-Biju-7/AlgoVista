@@ -336,7 +336,10 @@ export default function DSABeginnersPage() {
         sections={DSA_BEGINNERS_CURRICULUM}
         onPlace={(sectionId) => {
           handleSectionSelect(sectionId);
-          document.getElementById('beginner-curriculum')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+          document.getElementById('beginner-curriculum')?.scrollIntoView?.({
+            behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'start',
+          });
         }}
       />
 

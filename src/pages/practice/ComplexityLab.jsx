@@ -16,7 +16,6 @@ async function measure({ code, language, inputs, options, onPoint, isCancelled }
   for (const { n, input } of inputs) {
     if (isCancelled()) return { points, stoppedAt: null };
     const cases = Array.from({ length: REPEATS }, () => ({ input, expected: null }));
-    // eslint-disable-next-line no-await-in-loop
     const results = await run(code, cases, { ...options, timeoutMs: language === 'python' ? 20_000 : 6000 });
     if (results[0]?.kind === 'timeout') return { points, stoppedAt: n };
     const failed = results.find((r) => r.kind === 'runtime' || r.kind === 'syntax');

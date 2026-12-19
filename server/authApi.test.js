@@ -276,4 +276,9 @@ test('cookie sessions, stable cross-tab CSRF, account isolation, and AI auth are
     headers: { Cookie: cookie, Origin: ORIGIN },
   });
   assert.equal(afterLogout.status, 401);
+
+  // A visitor with no session cookie gets a quiet 200, not a console error.
+  const anonymous = await fetch(`${baseUrl}/api/auth/session`, { headers: { Origin: ORIGIN } });
+  assert.equal(anonymous.status, 200);
+  assert.deepEqual(await anonymous.json(), { user: null });
 });

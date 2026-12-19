@@ -1,4 +1,4 @@
-import React from 'react';
+import { Fragment } from 'react';
 
 export default function BellmanFordPathPanel({
   paths = {},
@@ -110,10 +110,10 @@ function PathChips({ path }) {
   return (
     <div style={chipsWrapStyle}>
       {path.map((node, index) => (
-        <React.Fragment key={`${node}-${index}`}>
+        <Fragment key={`${node}-${index}`}>
           <span style={chipStyle}>{node}</span>
           {index < path.length - 1 ? <span style={connectorStyle}>→</span> : null}
-        </React.Fragment>
+        </Fragment>
       ))}
     </div>
   );

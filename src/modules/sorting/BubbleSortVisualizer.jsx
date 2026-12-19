@@ -172,7 +172,7 @@ function BubbleSortVisualizer() {
             </div>
           </div>
 
-          <p style={{ fontSize: '0.82rem', color: '#a5b4fc', lineHeight: 1.6 }}>{message}</p>
+          <p role="status" aria-live="polite" style={{ fontSize: '0.82rem', color: '#a5b4fc', lineHeight: 1.6 }}>{message}</p>
           <div style={{ marginTop: '0.75rem', fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.8 }}>
             <div>Pass i = {i} &nbsp;|&nbsp; Compare j = {j}</div>
             <div>Comparisons: <span style={{ color: '#818cf8' }}>{comparisonCount}</span></div>

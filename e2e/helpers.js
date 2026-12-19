@@ -1,13 +1,12 @@
 const { expect } = require('@playwright/test');
 
-// Collect uncaught errors and console errors, ignoring the expected 401 from
-// the signed-out session probe.
+// Collect uncaught errors and console errors. (A signed-out visit no longer
+// produces a failed request, so nothing is ignored.)
 function watchErrors(page) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
-    if (/401 \(Unauthorized\)/.test(message.text())) return;
     errors.push(`console: ${message.text()}`);
   });
   return errors;

@@ -3,14 +3,11 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { pipeline } = require('stream');
-const { AiProviderError, getProviderConfig, requestChatCompletion } = require('./aiProvider');
+const zlib = require('zlib');
 const { boundedEnvironmentInteger } = require('./config');
 const {
   PasswordHashCapacityError,
   getDummyPasswordHash,
-  hashPassword,
-  passwordHashNeedsUpgrade,
-  verifyPassword,
 } = require('./passwords');
 const {
   StorageConflictError,
@@ -19,7 +16,6 @@ const {
 } = require('./storage');
 const {
   FixedWindowRateLimiter,
-  clearSessionCookies,
   corsHeaders,
   createSessionCookie,
   getClientAddress,
@@ -32,14 +28,17 @@ const {
   productionSecurityHeaders,
 } = require('./security');
 const {
-  TutorInputError,
-  createOfflineTutorResponse,
-  normalizeProviderResponse,
-  prepareTutorTurn,
-  resolveCanonicalProblem,
-} = require('./tutor');
-const { validateTutorHttpRequest } = require('./tutor/httpContract');
-const { groundedProblemFields } = require('./tutor/knowledge');
+  normaliseQuestion,
+  isCoachGreeting,
+  coachReply,
+  callTutorProvider,
+  canonicalTutorRequest,
+  tutorErrorStatus,
+  COACH_REVISION,
+} = require('./aiTurns');
+const { handleAuthRoutes } = require('./routes/auth');
+const { handleProgressRoutes } = require('./routes/progress');
+const { handleTutorRoutes } = require('./routes/tutor');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const BUILD_DIR = path.join(ROOT_DIR, 'build');
@@ -57,7 +56,6 @@ const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 // third-party-cookie behavior.
 const COOKIE_SAME_SITE = process.env.COOKIE_SAME_SITE || 'Lax';
 const PROGRESS_STATUSES = new Set(['not-started', 'learning', 'confident', 'mastered']);
-const COACH_REVISION = 'direct-history-v2';
 const ALLOWED_ORIGINS = parseAllowedOrigins(process.env.FRONTEND_ORIGINS || '', {
   includeLocal: !IS_PRODUCTION,
 });
@@ -76,11 +74,6 @@ async function takeGlobalAiSlot() {
   return result.allowed;
 }
 
-function normaliseQuestion(text) {
-  return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 400);
-}
-const MAX_PROVIDER_CONCURRENCY = boundedEnvironmentInteger('AI_PROVIDER_CONCURRENCY', 4, 1, 16);
-const MAX_PROVIDER_QUEUE = boundedEnvironmentInteger('AI_PROVIDER_QUEUE_LIMIT', 40, 1, 200);
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_CONCEPT_PROGRESS_RECORDS = 512;
 const MAX_PRACTICE_PROGRESS_RECORDS = 2_000;
@@ -93,8 +86,6 @@ if (IS_PRODUCTION && !process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL must point to managed PostgreSQL in production.');
 }
 const storage = createStorage({ sessionTtlMs: TOKEN_TTL_MS });
-let activeProviderCalls = 0;
-const providerWaiters = [];
 
 class HttpError extends Error {
   constructor(message, status = 400, code = 'bad_request') {
@@ -102,22 +93,6 @@ class HttpError extends Error {
     this.name = 'HttpError';
     this.status = status;
     this.code = code;
-  }
-}
-
-async function withProviderSlot(operation) {
-  if (activeProviderCalls >= MAX_PROVIDER_CONCURRENCY) {
-    if (providerWaiters.length >= MAX_PROVIDER_QUEUE) {
-      throw new AiProviderError('The tutor is at capacity. Try again shortly.', 'provider_capacity');
-    }
-    await new Promise((resolve) => providerWaiters.push(resolve));
-  }
-  activeProviderCalls += 1;
-  try {
-    return await operation();
-  } finally {
-    activeProviderCalls -= 1;
-    providerWaiters.shift()?.();
   }
 }
 
@@ -301,758 +276,53 @@ async function practiceProgressMap(userId) {
   return storage.getPracticeProgress(userId);
 }
 
-function safeCoachText(value, maxLength = 160) {
-  return String(value || '')
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .trim()
-    .slice(0, maxLength);
-}
+// Shared helpers handed to the route modules in ./routes.
+const ROUTE_CONTEXT = {
+  AI_CACHE_TTL_MS,
+  AI_DAILY_REQUEST_LIMIT,
+  AUTH_RATE_LIMITER,
+  COACH_REVISION,
+  COOKIE_SAME_SITE,
+  DAILY_AI_RATE_LIMITER,
+  HttpError,
+  IS_PRODUCTION,
+  LEARNER_WRITE_RATE_LIMITER,
+  MAX_CONCEPT_PROGRESS_RECORDS,
+  MAX_PRACTICE_PROGRESS_RECORDS,
+  PRACTICE_LANGUAGES,
+  PROGRESS_STATUSES,
+  SAFE_CONCEPT_ID,
+  TUTOR_RATE_LIMITER,
+  authIdentity,
+  callTutorProvider,
+  canonicalTutorRequest,
+  coachReply,
+  conceptProgressMap,
+  consumeRateLimit,
+  countRateLimit,
+  createSession,
+  getAuthenticatedSession,
+  isCoachGreeting,
+  normaliseQuestion,
+  normalizeEmail,
+  parseBody,
+  practiceProgressMap,
+  publicUser,
+  requireUser,
+  sendJson,
+  sessionCookie,
+  storage,
+  takeGlobalAiSlot,
+  tutorErrorStatus,
+  validateAuthInput,
+};
 
-function latestUserQuestion(history) {
-  return [...normalizeCoachHistory(history)].reverse().find((item) => item.role === 'user')?.content || '';
-}
-
-function isFollowUpCoachRequest(message) {
-  const text = String(message || '').trim().toLowerCase();
-  if (!text) return false;
-
-  return [
-    /^now\s+answer\s+my\s+question[.!?]*$/,
-    /^answer\s+(my\s+)?(question|previous question|last question)[.!?]*$/,
-    /^please\s+answer\s+(my\s+)?(question|previous question|last question)[.!?]*$/,
-    /^(explain|answer|solve|show|do)\s+(it|that|this|the previous one|the last one)[.!?]*$/,
-    /^what\s+about\s+(it|that|this)[?!.]*$/,
-  ].some((pattern) => pattern.test(text));
-}
-
-function isCoachGreeting(message) {
-  return /^(?:hi|hello|hey|hiya|good\s+(?:morning|afternoon|evening))[!.\s]*$/i
-    .test(String(message || '').trim());
-}
-
-function resolvedCoachQuestion(message, history) {
-  const cleanMessage = String(message || '').trim();
-  if (!isFollowUpCoachRequest(cleanMessage)) return cleanMessage;
-
-  const previousQuestion = latestUserQuestion(history);
-  return previousQuestion || cleanMessage;
-}
-
-function normalizeCoachHistory(history) {
-  if (!Array.isArray(history)) return [];
-
-  return history
-    .filter((item) => item && item.role === 'user')
-    .map((item) => ({
-      role: 'user',
-      content: safeCoachText(item.content, 1200),
-    }))
-    .filter((item) => item.content)
-    .slice(-8);
-}
-
-function prepareCoachTurn({ message, concept, progress, history, tutorProfile }) {
-  const cleanHistory = normalizeCoachHistory(history);
-  return prepareTutorTurn({
-    version: 2,
-    question: resolvedCoachQuestion(message, cleanHistory),
-    mode: tutorProfile?.preferredMode || 'socratic',
-    privacy: { shareCode: false, shareHistory: cleanHistory.length > 0, retainConversation: false },
-    context: {
-      lesson: {
-        id: safeCoachText(concept?.id, 96),
-        title: safeCoachText(concept?.title, 160),
-        section: safeCoachText(concept?.sectionTitle, 160),
-        summary: safeCoachText(concept?.focus || concept?.description, 700),
-      },
-      learner: {
-        stage: tutorProfile?.stage,
-        mastery: tutorProfile?.mastery,
-        confidence: tutorProfile?.confidence,
-        progressStatus: progress?.[concept?.id]?.status,
-        weaknesses: tutorProfile?.focusAreas,
-      },
-    },
-    history: cleanHistory,
-    coachingState: {
-      sessionId: `coach-${safeCoachText(concept?.id, 80) || 'general'}`,
-      learningObjective: `Explain ${safeCoachText(concept?.title, 160) || 'the selected DSA concept'} independently`,
-      consumedHintLevels: [],
-    },
-  });
-}
-
-// Live model when configured; otherwise (or when the provider fails) the
-// deterministic offline tutor, so signed-in learners always get guidance.
-async function coachReply(input) {
-  const turn = prepareCoachTurn(input);
-  if (getProviderConfig().enabled && input.aiAllowed !== false) {
-    try {
-      const completion = await withProviderSlot(() => requestChatCompletion({
-        messages: turn.messages,
-        maxTokens: 720,
-        temperature: 0.2,
-        responseFormat: 'json_object',
-      }));
-      const tutor = normalizeProviderResponse(completion.content, turn.request, turn.grounding);
-      return {
-        provider: 'ai-provider',
-        model: completion.model,
-        reply: tutor.message,
-        tutor,
-        coachRevision: COACH_REVISION,
-        usage: completion.usage,
-        degraded: false,
-      };
-    } catch (error) {
-      if (!(error instanceof AiProviderError)) throw error;
-    }
-  }
-  const tutor = createOfflineTutorResponse(turn.request, turn.grounding);
-  return {
-    provider: 'offline-tutor',
-    model: null,
-    reply: tutor.message,
-    tutor,
-    coachRevision: COACH_REVISION,
-    usage: null,
-    degraded: true,
-  };
-}
-
-async function callTutorProvider(turn) {
-  const completion = await withProviderSlot(() => requestChatCompletion({
-    messages: turn.messages,
-    maxTokens: 900,
-    temperature: 0.2,
-    responseFormat: 'json_object',
-  }));
-  return {
-    model: completion.model,
-    tutor: normalizeProviderResponse(completion.content, turn.request, turn.grounding),
-  };
-}
-
-function effectiveHintLevel(body) {
-  const requested = Number.isInteger(body.hintLevel) ? body.hintLevel : (['quiz', 'review'].includes(body.mode) ? 0 : 1);
-  const consumed = Array.isArray(body.coachingState?.consumedHintLevels) ? body.coachingState.consumedHintLevels : [];
-  const highest = consumed.length ? Math.max(...consumed.filter(Number.isInteger)) : -1;
-  return Math.max(0, Math.min(3, requested, body.version === 2 ? highest + 1 : 3));
-}
-
-function canonicalTutorRequest(body, canonicalProblem, trustedLearner = {}) {
-  const learner = body.context.learner || {};
-
-  return {
-    version: body.version,
-    question: body.question,
-    mode: body.mode,
-    hintLevel: body.hintLevel,
-    privacy: {
-      shareCode: body.privacy?.shareCode === true,
-      shareHistory: body.privacy?.shareHistory === true,
-      retainConversation: false,
-    },
-    context: {
-      // Server-owned facts, unlocked rung by rung; canonical metadata last so
-      // nothing can override the catalog.
-      problem: { ...groundedProblemFields(canonicalProblem.id, effectiveHintLevel(body)), ...canonicalProblem },
-      execution: body.context.execution || {},
-      learner: { ...learner, ...trustedLearner },
-    },
-    history: body.history || [],
-    coachingState: body.coachingState || {},
-  };
-}
-
-function tutorErrorStatus(error) {
-  if (error?.code === 'question_too_long') return 413;
-  if (Number.isInteger(error?.status)) return error.status;
-  return 400;
-}
+const ROUTES = [handleAuthRoutes, handleProgressRoutes, handleTutorRoutes];
 
 async function handleApi(req, res, url, origin, requestId) {
-  if (req.method === 'GET' && url.pathname === '/api/health') {
-    const provider = getProviderConfig();
-    sendJson(res, 200, {
-      ok: true,
-      service: 'algovista-backend',
-      coachRevision: COACH_REVISION,
-      aiProvider: {
-        configured: provider.enabled,
-        model: provider.model,
-      },
-      database: await storage.healthCheck(),
-      commit: process.env.RENDER_GIT_COMMIT || null,
-    }, origin);
-    return;
+  for (const route of ROUTES) {
+    if (await route(ROUTE_CONTEXT, req, res, url, origin, requestId)) return;
   }
-
-  if (req.method === 'POST' && url.pathname === '/api/auth/register') {
-    if (!await consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, { prefix: 'register', limit: 5 })) return;
-    const body = await parseBody(req);
-    const validationError = validateAuthInput(body, true);
-    if (validationError) {
-      sendJson(res, 400, { error: validationError }, origin);
-      return;
-    }
-    if (!await consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, {
-      prefix: 'register-email',
-      limit: 3,
-      userId: authIdentity(body.email),
-    })) return;
-
-    let user;
-    try {
-      user = await storage.createUser({
-        id: crypto.randomUUID(),
-        name: String(body.name).trim(),
-        email: normalizeEmail(body.email),
-        passwordHash: await hashPassword(String(body.password)),
-        createdAt: new Date().toISOString(),
-      });
-    } catch (error) {
-      if (error instanceof StorageConflictError) {
-        sendJson(res, 409, { error: 'An account could not be created with those details.' }, origin);
-        return;
-      }
-      throw error;
-    }
-
-    await storage.upsertTutorProfile({ userId: user.id });
-    const session = await createSession(user.id);
-    sendJson(res, 201, {
-      user: publicUser(user),
-      csrfToken: session.csrfToken,
-      session: { expiresAt: session.session.expiresAt },
-      progress: {},
-      tutorProfile: await storage.getTutorProfile(user.id),
-    }, origin, { 'Set-Cookie': sessionCookie(session.token) });
-    return;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/auth/login') {
-    if (!await consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, { prefix: 'login', limit: 10 })) return;
-    const body = await parseBody(req);
-    const validationError = validateAuthInput(body, false);
-    if (validationError) {
-      sendJson(res, 400, { error: validationError }, origin);
-      return;
-    }
-    if (!await consumeRateLimit(req, res, origin, AUTH_RATE_LIMITER, {
-      prefix: 'login-email',
-      limit: 10,
-      userId: authIdentity(body.email),
-    })) return;
-
-    const credential = await storage.findUserCredentialByEmail(normalizeEmail(body.email));
-    const password = String(body.password);
-    const candidateHash = credential?.passwordHash || await getDummyPasswordHash();
-    const valid = await verifyPassword(password, candidateHash);
-    if (!credential || !valid) {
-      sendJson(res, 401, { error: 'Email or password is incorrect.' }, origin);
-      return;
-    }
-
-    if (passwordHashNeedsUpgrade(credential.passwordHash)) {
-      await storage.updateUserPasswordHash(credential.id, await hashPassword(password));
-    }
-    const user = await storage.findUserById(credential.id);
-    if (!user) {
-      sendJson(res, 401, { error: 'Email or password is incorrect.' }, origin);
-      return;
-    }
-    const session = await createSession(credential.id);
-    sendJson(res, 200, {
-      user: publicUser(user),
-      csrfToken: session.csrfToken,
-      session: { expiresAt: session.session.expiresAt },
-      progress: await conceptProgressMap(credential.id),
-      tutorProfile: await storage.getTutorProfile(credential.id),
-    }, origin, { 'Set-Cookie': sessionCookie(session.token) });
-    return;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/auth/session') {
-    // Cross-site navigation must not expose the session-bound CSRF token.
-    if (!origin && String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'cross-site') {
-      sendJson(res, 403, { error: 'Origin is required for this request.' }, origin);
-      return;
-    }
-    const authenticated = await requireUser(req, res, origin);
-    if (!authenticated) return;
-    const csrfToken = await storage.getSessionCsrfToken(authenticated.token);
-    if (!csrfToken) {
-      sendJson(res, 401, { error: 'Please log in again.' }, origin);
-      return;
-    }
-    sendJson(res, 200, {
-      user: publicUser(authenticated.user),
-      csrfToken,
-      session: { expiresAt: authenticated.session.expiresAt },
-      progress: await conceptProgressMap(authenticated.user.id),
-      tutorProfile: await storage.getTutorProfile(authenticated.user.id),
-    }, origin);
-    return;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/me') {
-    const authenticated = await requireUser(req, res, origin);
-    if (!authenticated) return;
-    sendJson(res, 200, {
-      user: publicUser(authenticated.user),
-      progress: await conceptProgressMap(authenticated.user.id),
-      tutorProfile: await storage.getTutorProfile(authenticated.user.id),
-    }, origin);
-    return;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/auth/logout') {
-    const active = await getAuthenticatedSession(req);
-    if (!active.error) {
-      const authenticated = await requireUser(req, res, origin, { csrf: true });
-      if (!authenticated) return;
-      await storage.revokeSession(authenticated.token);
-    }
-    sendJson(res, 200, { ok: true }, origin, {
-      'Set-Cookie': clearSessionCookies({ isProduction: IS_PRODUCTION, sameSite: COOKIE_SAME_SITE }),
-    });
-    return;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/auth/logout-all') {
-    const authenticated = await requireUser(req, res, origin, { csrf: true });
-    if (!authenticated) return;
-    await storage.revokeUserSessions(authenticated.user.id);
-    sendJson(res, 200, { ok: true }, origin, {
-      'Set-Cookie': clearSessionCookies({ isProduction: IS_PRODUCTION, sameSite: COOKIE_SAME_SITE }),
-    });
-    return;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/progress') {
-    const authenticated = await requireUser(req, res, origin);
-    if (!authenticated) return;
-    sendJson(res, 200, { progress: await conceptProgressMap(authenticated.user.id) }, origin);
-    return;
-  }
-
-  if (req.method === 'PATCH' && url.pathname === '/api/progress') {
-    const authenticated = await requireUser(req, res, origin, { csrf: true });
-    if (!authenticated) return;
-    if (!await consumeRateLimit(req, res, origin, LEARNER_WRITE_RATE_LIMITER, {
-      prefix: 'learner-write',
-      limit: 120,
-      userId: authenticated.user.id,
-    })) return;
-
-    const body = await parseBody(req);
-    const conceptId = String(body.conceptId || '').trim();
-    const status = String(body.status || '').trim();
-    const confidence = Number(body.confidence || 0);
-    const notes = String(body.notes || '').trim().slice(0, 1000);
-
-    if (!conceptId || conceptId.length > 96 || !SAFE_CONCEPT_ID.test(conceptId)) {
-      sendJson(res, 400, { error: 'conceptId must be a valid learning concept slug.' }, origin);
-      return;
-    }
-    if (!PROGRESS_STATUSES.has(status)) {
-      sendJson(res, 400, { error: 'Progress status is not valid.' }, origin);
-      return;
-    }
-
-    const existingConcept = await storage.getConceptProgressItem(authenticated.user.id, conceptId);
-    if (!existingConcept) {
-      const existingProgress = await storage.getConceptProgress(authenticated.user.id);
-      if (Object.keys(existingProgress).length >= MAX_CONCEPT_PROGRESS_RECORDS) {
-        sendJson(res, 409, {
-          error: 'The concept progress limit for this account has been reached.',
-          code: 'progress_limit_reached',
-        }, origin);
-        return;
-      }
-    }
-
-    await storage.upsertConceptProgress({
-      userId: authenticated.user.id,
-      conceptId,
-      status,
-      confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(100, confidence)) : 0,
-      notes,
-      updatedAt: new Date().toISOString(),
-    });
-    sendJson(res, 200, { progress: await conceptProgressMap(authenticated.user.id) }, origin);
-    return;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/practice-progress') {
-    const authenticated = await requireUser(req, res, origin);
-    if (!authenticated) return;
-    sendJson(res, 200, { progress: await practiceProgressMap(authenticated.user.id) }, origin);
-    return;
-  }
-
-  if (req.method === 'PATCH' && url.pathname === '/api/practice-progress') {
-    const authenticated = await requireUser(req, res, origin, { csrf: true });
-    if (!authenticated) return;
-    if (!await consumeRateLimit(req, res, origin, LEARNER_WRITE_RATE_LIMITER, {
-      prefix: 'learner-write',
-      limit: 120,
-      userId: authenticated.user.id,
-    })) return;
-    const body = await parseBody(req);
-    const problemId = String(body.problemId || '').trim();
-    const canonicalProblem = resolveCanonicalProblem(problemId);
-    if (!canonicalProblem) {
-      sendJson(res, 422, {
-        error: 'Practice progress must reference a problem from the AlgoVista catalog.',
-        code: 'unknown_problem',
-      }, origin);
-      return;
-    }
-    const incoming = body.record && typeof body.record === 'object' && !Array.isArray(body.record)
-      ? body.record
-      : body;
-    const allowedRecordKeys = new Set([
-      'status', 'attempts', 'passes', 'hintsUsed', 'hintDepth', 'solutionViewed',
-      'bookmarked', 'evidenceLevel', 'lastVerdict', 'reviewCount', 'explanation',
-      'confidence', 'lastAttemptAt', 'solvedAt', 'nextReviewAt', 'lastDurationSeconds',
-      'reviewEase', 'reviewIntervalDays',
-    ]);
-    const recordPatch = Object.fromEntries(
-      Object.entries(incoming).filter(([key, value]) => allowedRecordKeys.has(key) && value !== undefined)
-    );
-    const language = String(body.language || incoming.lastLanguage || 'javascript').trim().toLowerCase();
-    if (!PRACTICE_LANGUAGES.has(language)) {
-      sendJson(res, 400, {
-        error: 'The selected programming language is not supported.',
-        code: 'unsupported_language',
-      }, origin);
-      return;
-    }
-    const existingRecord = await storage.getPracticeProgressItem(
-      authenticated.user.id,
-      canonicalProblem.id,
-      language
-    );
-    if (!existingRecord) {
-      const existingPractice = await storage.listPracticeProgress(authenticated.user.id);
-      if (existingPractice.length >= MAX_PRACTICE_PROGRESS_RECORDS) {
-        sendJson(res, 409, {
-          error: 'The practice progress limit for this account has been reached.',
-          code: 'practice_limit_reached',
-        }, origin);
-        return;
-      }
-    }
-    const savedRecord = await storage.upsertPracticeProgress({
-      userId: authenticated.user.id,
-      problemId: canonicalProblem.id,
-      language,
-      ...recordPatch,
-      ...(body.status ? { status: body.status } : {}),
-      ...(typeof body.bookmarked === 'boolean' ? { bookmarked: body.bookmarked } : {}),
-      updatedAt: new Date().toISOString(),
-    });
-    sendJson(res, 200, {
-      problemId: canonicalProblem.id,
-      language,
-      record: savedRecord,
-    }, origin);
-    return;
-  }
-
-  if (req.method === 'GET' && ['/api/settings', '/api/tutor-profile'].includes(url.pathname)) {
-    const authenticated = await requireUser(req, res, origin);
-    if (!authenticated) return;
-    const tutorProfile = await storage.getTutorProfile(authenticated.user.id);
-    sendJson(res, 200, { settings: tutorProfile, tutorProfile }, origin);
-    return;
-  }
-
-  if (req.method === 'PATCH' && ['/api/settings', '/api/tutor-profile'].includes(url.pathname)) {
-    const authenticated = await requireUser(req, res, origin, { csrf: true });
-    if (!authenticated) return;
-    if (!await consumeRateLimit(req, res, origin, LEARNER_WRITE_RATE_LIMITER, {
-      prefix: 'learner-write',
-      limit: 120,
-      userId: authenticated.user.id,
-    })) return;
-    const body = await parseBody(req);
-    const allowed = new Set([
-      'stage', 'mastery', 'confidence', 'preferredLanguage', 'preferredMode',
-      'explanationDepth', 'visualLearning', 'reducedMotion', 'strengths', 'focusAreas',
-    ]);
-    const patch = Object.fromEntries(
-      Object.entries(body).filter(([key, value]) => allowed.has(key) && value !== undefined)
-    );
-    const tutorProfile = await storage.upsertTutorProfile({
-      userId: authenticated.user.id,
-      ...patch,
-    });
-    sendJson(res, 200, { settings: tutorProfile, tutorProfile }, origin);
-    return;
-  }
-
-  if (req.method === 'POST' && ['/api/tutor/v1/turn', '/api/tutor/v2/turn'].includes(url.pathname)) {
-    const authenticated = await requireUser(req, res, origin, { csrf: true });
-    if (!authenticated) return;
-    const user = authenticated.user;
-    const quotaChecks = [];
-    const ipQuota = await consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
-      prefix: 'tutor-ip',
-      limit: 60,
-    });
-    if (!ipQuota) return;
-    quotaChecks.push(ipQuota);
-    const accountQuota = await consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
-      prefix: 'tutor-account',
-      limit: 30,
-      userId: user.id,
-    });
-    if (!accountQuota) return;
-    quotaChecks.push(accountQuota);
-    // Past a learner's daily AI allowance the offline tutor still answers,
-    // so the daily limit switches the source instead of returning 429.
-    const dailyQuota = await countRateLimit(`ai-daily:user:${user.id}`, DAILY_AI_RATE_LIMITER, AI_DAILY_REQUEST_LIMIT);
-    quotaChecks.push(dailyQuota);
-
-    try {
-      const body = validateTutorHttpRequest(await parseBody(req));
-      const routeVersion = url.pathname.includes('/v2/') ? 2 : 1;
-      if (body.version !== routeVersion) {
-        sendJson(res, 400, {
-          error: `Tutor request version must match the v${routeVersion} route.`,
-          code: 'tutor_version_mismatch',
-          requestId,
-        }, origin);
-        return;
-      }
-      const canonicalProblem = resolveCanonicalProblem(body.context.problem);
-      if (!canonicalProblem) {
-        sendJson(res, 422, {
-          error: 'That practice problem is not available to the tutor.',
-          code: 'unknown_problem_id',
-          requestId,
-        }, origin);
-        return;
-      }
-
-      const language = String(body.context.execution?.language || 'javascript').trim().toLowerCase();
-      if (!PRACTICE_LANGUAGES.has(language)) {
-        sendJson(res, 400, {
-          error: 'The selected programming language is not supported.',
-          code: 'unsupported_language',
-          requestId,
-        }, origin);
-        return;
-      }
-      const [practiceRecord, conceptRecord, tutorProfile] = await Promise.all([
-        storage.getPracticeProgressItem(user.id, canonicalProblem.id, language),
-        storage.getConceptProgressItem(user.id, canonicalProblem.id),
-        storage.getTutorProfile(user.id),
-      ]);
-      const trustedLearner = {
-        stage: tutorProfile?.stage || 'unknown',
-        mastery: conceptRecord?.confidence ?? tutorProfile?.mastery ?? 0,
-        confidence: tutorProfile?.confidence || 'unknown',
-        progressStatus: conceptRecord?.status
-          || (practiceRecord?.status === 'solved'
-            ? 'confident'
-            : practiceRecord?.status === 'attempted' ? 'learning' : 'not-started'),
-        attempts: practiceRecord?.attempts || 0,
-        passes: practiceRecord?.passes || 0,
-        hintsUsed: practiceRecord?.hintsUsed || 0,
-        hintDepth: practiceRecord?.hintDepth || 0,
-        solutionViewed: practiceRecord?.solutionViewed === true,
-        evidenceLevel: practiceRecord?.evidenceLevel || 'unknown',
-        lastLanguage: language,
-        weaknesses: tutorProfile?.focusAreas || [],
-      };
-      const tutorRequest = canonicalTutorRequest(body, canonicalProblem, trustedLearner);
-      const turn = prepareTutorTurn(tutorRequest, { allowSolution: false });
-      await storage.upsertTutorProfile({
-        userId: user.id,
-        preferredLanguage: language,
-        preferredMode: body.mode,
-      });
-      let tutor = createOfflineTutorResponse(turn.request, turn.grounding);
-      let source = 'local-fallback';
-      let degraded = true;
-      const addWarning = (warning) => {
-        tutor = { ...tutor, warnings: [...new Set([...tutor.warnings, warning])].slice(0, 6) };
-      };
-
-      // Answers to requests that carry nothing personal (no code, no history)
-      // are shared through a cache, so repeated questions cost no AI calls.
-      const cacheable = !turn.request.privacy.shareCode && !turn.request.history.length;
-      const cacheKey = cacheable ? JSON.stringify([
-        'tutor-v2', canonicalProblem.id, turn.request.mode, turn.request.hintLevel, language,
-        normaliseQuestion(turn.request.question), turn.request.execution.firstMismatch,
-        turn.request.execution.input, turn.request.execution.verdict, getProviderConfig().model,
-      ]) : null;
-      const cached = cacheKey ? await storage.getCachedAnswer(cacheKey).catch(() => null) : null;
-
-      if (cached?.message) {
-        tutor = { ...cached, hintLevel: Math.min(cached.hintLevel ?? 0, turn.request.hintLevel) };
-        source = 'ai-cache';
-        degraded = false;
-      } else if (getProviderConfig().enabled) {
-        if (!dailyQuota.allowed) {
-          addWarning('ai-user-daily-limit');
-        } else if (!await takeGlobalAiSlot()) {
-          addWarning('ai-site-daily-limit');
-        } else {
-          try {
-            const generated = await callTutorProvider(turn);
-            tutor = generated.tutor;
-            degraded = tutor.warnings.some((warning) => warning === 'offline-tutor' || warning.startsWith('provider-'));
-            source = degraded ? 'local-fallback' : 'ai-provider';
-            if (!degraded && cacheKey) await storage.putCachedAnswer(cacheKey, tutor, AI_CACHE_TTL_MS).catch(() => {});
-          } catch (error) {
-            if (!(error instanceof AiProviderError)) addWarning('provider-unavailable');
-          }
-        }
-      }
-
-      if (routeVersion === 2) {
-        await storage.recordCoachingEvent({
-          userId: user.id,
-          eventType: 'tutor-turn',
-          sessionId: body.coachingState?.sessionId,
-          attemptId: body.coachingState?.attemptId,
-          conceptId: canonicalProblem.topic || canonicalProblem.id,
-          misconception: tutor.diagnosis?.misconception,
-          hintLevel: tutor.hintLevel,
-        });
-      }
-
-      const remaining = Math.min(...quotaChecks.map((quota) => quota.remaining));
-      const resetAt = new Date(Math.max(...quotaChecks.map((quota) => quota.resetAt))).toISOString();
-      sendJson(res, 200, {
-        requestId,
-        source,
-        degraded,
-        tutor,
-        policy: {
-          solutionRevealed: tutor.solutionRevealed === true,
-          hiddenTestsRevealed: false,
-          guidancePolicy: routeVersion === 2 ? 'adaptive-learning-v2' : 'learning-first-v1',
-          conversationRetained: false,
-        },
-        limits: { remaining, resetAt },
-      }, origin);
-    } catch (error) {
-      if (error instanceof TutorInputError || error instanceof HttpError) {
-        sendJson(res, tutorErrorStatus(error), {
-          error: error.message,
-          code: error.code || 'invalid_tutor_request',
-          requestId,
-        }, origin);
-        return;
-      }
-      sendJson(res, 500, {
-        error: 'The tutor could not complete this request.',
-        code: 'tutor_unavailable',
-        requestId,
-      }, origin);
-    }
-    return;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/coach/adaptation') {
-    const authenticated = await requireUser(req, res, origin);
-    if (!authenticated) return;
-    sendJson(res, 200, { adaptation: await storage.getCoachingSummary(authenticated.user.id) }, origin);
-    return;
-  }
-
-  if (req.method === 'POST' && ['/api/coach/feedback', '/api/coach/transfer-outcome'].includes(url.pathname)) {
-    const authenticated = await requireUser(req, res, origin, { csrf: true });
-    if (!authenticated) return;
-    const body = await parseBody(req);
-    const transfer = url.pathname.endsWith('transfer-outcome');
-    const allowedOutcomes = transfer
-      ? new Set(['independent', 'guided', 'unsolved'])
-      : new Set(['helpful', 'unhelpful']);
-    if (!allowedOutcomes.has(body.outcome)) {
-      sendJson(res, 400, { error: 'The coaching outcome is invalid.', code: 'invalid_coaching_outcome' }, origin);
-      return;
-    }
-    const event = await storage.recordCoachingEvent({
-      userId: authenticated.user.id,
-      eventType: transfer ? 'transfer-outcome' : 'feedback',
-      sessionId: body.sessionId,
-      attemptId: body.attemptId,
-      conceptId: body.conceptId,
-      hintLevel: body.hintLevel,
-      outcome: body.outcome,
-      rating: transfer ? null : body.outcome === 'helpful' ? 1 : -1,
-    });
-    sendJson(res, 201, { event: { id: event.id, createdAt: event.createdAt } }, origin);
-    return;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/coach') {
-    const authenticated = await requireUser(req, res, origin, { csrf: true });
-    if (!authenticated) return;
-    const body = await parseBody(req);
-    const message = String(body.message || '').trim();
-    if (message.length < 2) {
-      sendJson(res, 400, { error: 'Ask the coach a real question.' }, origin);
-      return;
-    }
-    if (message.length > 2000) {
-      sendJson(res, 413, { error: 'Coach questions must be 2000 characters or fewer.' }, origin);
-      return;
-    }
-
-    if (isCoachGreeting(message)) {
-      sendJson(res, 200, {
-        provider: 'coach-guidance',
-        model: null,
-        reply: 'Hi! Pick a DSA concept or ask me a specific question. I can explain the intuition, trace an example, review complexity, or quiz you.',
-        coachRevision: COACH_REVISION,
-        usage: null,
-      }, origin);
-      return;
-    }
-
-    if (!await consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
-      prefix: 'coach-ip',
-      limit: 60,
-    })) return;
-    if (!await consumeRateLimit(req, res, origin, TUTOR_RATE_LIMITER, {
-      prefix: 'coach-account',
-      limit: 30,
-      userId: authenticated.user.id,
-    })) return;
-    const dailyQuota = await countRateLimit(`ai-daily:user:${authenticated.user.id}`, DAILY_AI_RATE_LIMITER, AI_DAILY_REQUEST_LIMIT);
-    const progress = await conceptProgressMap(authenticated.user.id);
-    const tutorProfile = await storage.getTutorProfile(authenticated.user.id);
-    const concept = body.concept || null;
-    const history = Array.isArray(body.history) ? body.history : [];
-
-    const conceptKey = typeof concept === 'string' ? concept : concept?.id || concept?.title || '';
-    const cacheKey = !history.length
-      ? JSON.stringify(['coach-v1', String(conceptKey).slice(0, 160), normaliseQuestion(message), getProviderConfig().model])
-      : null;
-    const cached = cacheKey ? await storage.getCachedAnswer(cacheKey).catch(() => null) : null;
-    let coach;
-    if (cached?.reply) {
-      coach = { ...cached, provider: 'ai-cache', usage: null };
-    } else {
-      const aiAllowed = dailyQuota.allowed && (!getProviderConfig().enabled || await takeGlobalAiSlot());
-      coach = await coachReply({ message, concept, progress, history, tutorProfile, aiAllowed });
-      if (!aiAllowed) coach.limitReached = dailyQuota.allowed ? 'site' : 'user';
-      if (cacheKey && coach.provider === 'ai-provider') {
-        await storage.putCachedAnswer(cacheKey, { ...coach, usage: null }, AI_CACHE_TTL_MS).catch(() => {});
-      }
-    }
-    sendJson(res, 200, coach, origin);
-    return;
-  }
-
   sendJson(res, 404, { error: 'API route not found.' }, origin);
 }
 
@@ -1112,9 +382,18 @@ function serveStatic(req, res, url, origin) {
       : {}),
     ...corsHeaders(origin, ALLOWED_ORIGINS),
   };
+  const encoding = compressible(type) ? preferredEncoding(req.headers['accept-encoding']) : null;
+  if (encoding) {
+    headers.Vary = 'Accept-Encoding';
+    headers['Content-Encoding'] = encoding;
+  }
   res.writeHead(200, headers);
   if (isHead) {
     res.end();
+    return;
+  }
+  if (encoding) {
+    sendCompressed(res, filePath, encoding);
     return;
   }
 
@@ -1122,6 +401,60 @@ function serveStatic(req, res, url, origin) {
   pipeline(source, res, (error) => {
     if (error && !res.destroyed) res.destroy(error);
   });
+}
+
+// Text assets are compressed once and kept in memory (keyed by path, size and
+// modification time); very large files are compressed as they stream.
+const COMPRESSED_CACHE = new Map();
+const COMPRESSED_CACHE_LIMIT = 64 * 1024 * 1024;
+const STREAM_COMPRESS_OVER = 4 * 1024 * 1024;
+let compressedCacheBytes = 0;
+
+function compressible(type) {
+  return /^(text\/|application\/(javascript|json|wasm)|image\/svg)/.test(type);
+}
+
+function preferredEncoding(acceptEncoding = '') {
+  const accepted = String(acceptEncoding).toLowerCase();
+  if (/\bbr\b/.test(accepted)) return 'br';
+  if (/\bgzip\b/.test(accepted)) return 'gzip';
+  return null;
+}
+
+function sendCompressed(res, filePath, encoding) {
+  const fail = (error) => { if (error && !res.destroyed) res.destroy(error); };
+  let stat;
+  try {
+    stat = fs.statSync(filePath);
+  } catch (error) {
+    fail(error);
+    return;
+  }
+  const make = () => (encoding === 'br'
+    ? zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: stat.size > STREAM_COMPRESS_OVER ? 4 : 9 } })
+    : zlib.createGzip({ level: stat.size > STREAM_COMPRESS_OVER ? 6 : 9 }));
+  if (stat.size > STREAM_COMPRESS_OVER) {
+    pipeline(fs.createReadStream(filePath), make(), res, fail);
+    return;
+  }
+  const key = `${encoding}:${filePath}:${stat.size}:${stat.mtimeMs}`;
+  const cached = COMPRESSED_CACHE.get(key);
+  if (cached) {
+    res.end(cached);
+    return;
+  }
+  const chunks = [];
+  const compressor = make();
+  compressor.on('data', (chunk) => chunks.push(chunk));
+  compressor.on('end', () => {
+    const body = Buffer.concat(chunks);
+    if (compressedCacheBytes + body.length <= COMPRESSED_CACHE_LIMIT) {
+      COMPRESSED_CACHE.set(key, body);
+      compressedCacheBytes += body.length;
+    }
+    res.end(body);
+  });
+  pipeline(fs.createReadStream(filePath), compressor, (error) => fail(error));
 }
 
 async function requestHandler(req, res) {

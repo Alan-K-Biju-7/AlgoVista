@@ -188,7 +188,7 @@ function LinkedListVisualizer() {
               </button>
             </div>
           </div>
-          <p style={{ marginTop: '0.85rem', fontSize: '0.82rem', color: '#a5b4fc', lineHeight: 1.6 }}>{message}</p>
+          <p role="status" aria-live="polite" style={{ marginTop: '0.85rem', fontSize: '0.82rem', color: '#a5b4fc', lineHeight: 1.6 }}>{message}</p>
         </div>
 
         <div style={card}>

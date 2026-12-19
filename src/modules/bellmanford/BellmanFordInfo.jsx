@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function BellmanFordInfo({
   title = 'Bellman-Ford',

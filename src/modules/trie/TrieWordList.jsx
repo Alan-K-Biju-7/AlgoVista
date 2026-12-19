@@ -3,7 +3,7 @@ import { getAllWords } from './trieLogic';
 const card = { background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xl)', padding: '1.1rem' };
 const lbl  = { fontSize: '0.65rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: '0.65rem' };
 
-export default function TrieWordList({ root, suggestions = [], phase }) {
+export default function TrieWordList({ root, suggestions = [] }) {
   const words = getAllWords(root);
 
   return (

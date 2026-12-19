@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-anonymous-default-export
 export default {
   id: 'merge-k-sorted-lists',
   title: 'Merge K Sorted Lists',

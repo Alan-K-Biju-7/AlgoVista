@@ -42,7 +42,7 @@ function selectLicensedSources(sources, query, use = 'grounding', limit = 4) {
     }))
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
     .slice(0, Math.max(0, Math.min(10, limit)))
-    .map(({ score, ...source }) => source);
+    .map(({ score: _score, ...source }) => source);
 }
 
 module.exports = { normalizeSource, selectLicensedSources };

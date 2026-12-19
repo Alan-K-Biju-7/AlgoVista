@@ -21,10 +21,10 @@ function renderAt(path) {
 
 beforeEach(() => window.localStorage.clear());
 
-test('a pattern drill question is answered, revealed, scored and saved', () => {
+test('a pattern drill question is answered, revealed, scored and saved', async () => {
   renderAt('/train');
-  expect(screen.getByRole('heading', { level: 1, name: 'Pattern drill' })).toBeInTheDocument();
-  const card = screen.getByRole('article');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Pattern drill' })).toBeInTheDocument();
+  const card = await screen.findByRole('article');
   const check = within(card).getByRole('button', { name: 'Check my answer' });
   expect(check).toBeDisabled();
 
@@ -45,12 +45,12 @@ test('a pattern drill question is answered, revealed, scored and saved', () => {
   expect(within(card).getByRole('button', { name: 'Next problem' })).toBeInTheDocument();
 });
 
-test('the review tab explains scheduling before anything is solved', () => {
+test('the review tab explains scheduling before anything is solved', async () => {
   renderAt('/train/review');
-  expect(screen.getByRole('heading', { name: 'Nothing to review yet' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Nothing to review yet' })).toBeInTheDocument();
 });
 
-test('the review tab lists due problems, most at risk first, with review-mode links', () => {
+test('the review tab lists due problems, most at risk first, with review-mode links', async () => {
   const past = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
   window.localStorage.setItem('algovista.practice.records.v1', JSON.stringify({
     'two-sum': { attempts: 1, passes: 1, nextReviewAt: past(3), reviewIntervalDays: 60, reviewEase: 250 },
@@ -58,7 +58,7 @@ test('the review tab lists due problems, most at risk first, with review-mode li
     'contains-duplicate': { attempts: 1, passes: 1, nextReviewAt: new Date(Date.now() + 5 * 86_400_000).toISOString(), reviewIntervalDays: 6 },
   }));
   renderAt('/train/review');
-  const due = screen.getByRole('heading', { name: 'Due now (2)' }).parentElement;
+  const due = (await screen.findByRole('heading', { name: 'Due now (2)' })).parentElement;
   const links = within(due).getAllByRole('link', { name: /^Review / });
   expect(links[0]).toHaveAttribute('href', '/practice/valid-anagram?mode=review');
   expect(links[1]).toHaveAttribute('href', '/practice/two-sum?mode=review');
@@ -67,7 +67,7 @@ test('the review tab lists due problems, most at risk first, with review-mode li
 
 test('a mock interview needs a plan before coding and can be ended for a report', async () => {
   renderAt('/train/interview');
-  fireEvent.click(screen.getByRole('button', { name: 'Start the interview' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Start the interview' }));
   const start = screen.getByRole('button', { name: 'Start coding' });
   expect(start).toBeDisabled();
   fireEvent.change(screen.getByRole('textbox', { name: /Your approach/ }), {
@@ -84,9 +84,9 @@ test('a mock interview needs a plan before coding and can be ended for a report'
   expect(JSON.parse(window.localStorage.getItem('algovista.train.mock.v1'))).toHaveLength(1);
 });
 
-test('the mastery map shows every technique and an unknown section redirects', () => {
+test('the mastery map shows every technique and an unknown section redirects', async () => {
   renderAt('/train/mastery');
-  expect(screen.getByText(/of 36/)).toBeInTheDocument();
+  expect(await screen.findByText(/of 36/)).toBeInTheDocument();
   expect(screen.getAllByRole('link', { name: /^Next: / }).length).toBeGreaterThan(30);
 });
 
@@ -99,7 +99,7 @@ test('the mistake notebook lists open mistakes and replays them', async () => {
     code: 'function solve() { return [0, 0]; }',
   });
   renderAt('/train/mistakes');
-  expect(screen.getByRole('heading', { name: 'Two Sum' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Two Sum' })).toBeInTheDocument();
   expect(screen.getByText(/It broke on duplicate values/)).toBeInTheDocument();
   fireEvent.change(screen.getByRole('textbox', { name: /what should this input return/i }), { target: { value: '[0, 1]' } });
   fireEvent.click(screen.getByRole('button', { name: 'Check' }));

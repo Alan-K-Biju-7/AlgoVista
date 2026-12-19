@@ -231,55 +231,60 @@ redirects to it so existing links open the authenticated application instead of 
 
 The same-origin topology is intentional. A static site on one domain calling an API on another needs `SameSite=None`, exact credentialed CORS, and browser acceptance of third-party cookies; modern privacy controls make that less reliable. Serve authenticated AlgoVista from the Node service (or same-site custom subdomains) for production.
 
-GitHub Pages, Netlify, and Vercel can still host a static guest demo. They cannot provide durable auth, synced progress, or server-side AI without a separately deployed API. The one-shot JavaScript practice worker keeps trusted capabilities closure-private and refuses execution when its runtime isolation checks cannot be established; the Node deployment adds a worker-specific no-network CSP that a generic static host may not provide. This browser boundary remains an educational runner, not a hostile-code judge. Monaco and its workers are bundled from pinned npm packages and served from the application origin, so the professional editor remains compatible with the strict production script policy; the accessible textarea remains a compatibility fallback. Reference traces use imported repository-owned functions and do not require `unsafe-eval` in the application CSP.
+GitHub Pages, Netlify, and Vercel can still host a static guest demo. They cannot provide durable auth, synced progress, or server-side AI without a separately deployed API. The one-shot JavaScript practice worker keeps trusted capabilities closure-private and refuses execution when its runtime isolation checks cannot be established; the Node deployment adds a worker-specific no-network CSP that a generic static host may not provide. This browser boundary remains an educational runner, not a hostile-code judge. Monaco and its workers are bundled from pinned npm packages and served from the application origin, so the professional editor remains compatible with the strict production script policy; the accessible textarea remains a compatibility fallback. Traces of learner and reference code run inside the same sandboxed workers as the judge, so the application page itself still needs no `unsafe-eval`.
 
 ## Verification
 
-Run all frontend, backend, storage, security, and tutor tests:
+Everything CI runs, in order:
 
 ```bash
-npm run test:ci
+npm run lint                  # ESLint, zero warnings allowed
+npm run test:ci               # lint, unit + component tests, server tests, judge and tutor checks
+npm run judge:verify-python   # all 150 Python solutions against the same judge suites
+npm run test:e2e              # real-browser tests (Chrome; Firefox too in CI), incl. axe and 390 px journeys
+npm run build && npx -y @lhci/cli@0.15 autorun --config=lighthouserc.cjs   # Lighthouse on the main pages
 ```
 
-Build the same artifact used by the Node production service:
+`npm run judge:verify` checks every generated judge suite against independent oracles and confirms that
+obviously wrong and cheating programs fail. `npm run tutor:knowledge:check` confirms the tutor's problem
+facts match the catalog. Test totals are not hard-coded here; the command output is the source of truth.
 
-```bash
-npm run build
-```
-
-Build a static-host artifact with an SPA `404.html` fallback:
-
-```bash
-npm run build:spa
-```
-
-Check production dependencies:
-
-```bash
-npm run audit:production
-```
-
-Test totals are intentionally not hard-coded here; use the command output as the current source of truth.
+Build a static-host artifact with an SPA `404.html` fallback with `npm run build:spa`, and check production
+dependencies with `npm run audit:production`.
 
 ## Repository map
 
 ```text
 src/
-  components/              auth gates and reusable learning UI
+  components/              auth gates, placement check and reusable learning UI
   context/                 in-memory auth/CSRF and learner state
-  data/                    curriculum and lesson content
-  modules/                 interactive DSA visualizers
+  data/                    curriculum, lesson content and placement questions
+  modules/                 interactive DSA visualizers (+ shared predict-before-you-see)
   pages/
-    practice/              editor, diagnostics, planner, tracer and tutor UI
+    practice/              problem page, editor, judge, tracer, speed lab, tutor UI
+      neetcode150/         the 150 problems, judge suites and Python solutions
+      problemDetail/       parts of the problem page
+      trace/               step tracer for JavaScript and Python
+    simulator/             simulator section content and lazily loaded labs
+    train/                 pattern drill, review, mock interview, mistakes, mastery map
+public/
+  judgeCore.js             shared judge: comparators, validators, object harnesses
+  testRunnerWorker.js      sandboxed JavaScript runner
+  pythonRunnerWorker.js    Pyodide Python runner
 server/
-  index.js                 HTTP API and production static server
-  storage/                 PostgreSQL/JSON repository and migrations
-  tutor/                   tutoring contract, grounding and pedagogy policy
+  index.js                 HTTP server, shared helpers and static files
+  routes/                  API routes: auth, progress, tutor and coach
+  aiTurns.js               AI provider calls and coach/tutor turn helpers
+  storage/                 PostgreSQL/JSON repository, migrations, rate limits, answer cache
+  tutor/                   tutoring contract, grounding, hint ladder and problem knowledge
   security.js              cookies, CORS/origin checks and security headers
-docs/assets/               product screenshots and diagrams
+scripts/                   judge generation and verification, tutor knowledge
+e2e/                       Playwright tests
 api/[...path].js           Vercel serverless entry point for the Node API
 vercel.json                same-origin frontend and API deployment
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add a problem.
 
 ## Current boundaries and next platform steps
 

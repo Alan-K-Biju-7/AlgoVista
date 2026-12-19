@@ -24,7 +24,7 @@ internet ──HTTPS──> AlgoVista Node service ──private connection─�
                               └──HTTPS──> configured model provider (optional)
 ```
 
-The checked-in Render Blueprint follows this topology. A frontend and API on unrelated sites are not the preferred production boundary because cross-site cookies are increasingly blocked. If a split deployment is unavoidable, configure an exact `FRONTEND_ORIGINS` allowlist, HTTPS, `SameSite=None`, and credentialed CORS, then test it against target browser privacy settings.
+The checked-in `vercel.json` follows this topology (frontend and API on one origin). A frontend and API on unrelated sites are not the preferred production boundary because cross-site cookies are increasingly blocked. If a split deployment is unavoidable, configure an exact `FRONTEND_ORIGINS` allowlist, HTTPS, `SameSite=None`, and credentialed CORS, then test it against target browser privacy settings.
 
 Local JSON storage exists for development and tests. It is not the production database and should not be shared by multiple application processes.
 
@@ -83,7 +83,7 @@ The production CSP permits same-origin scripts, workers, images, fonts, and conn
 
 ## Learner-code execution boundary
 
-AlgoVista currently executes only JavaScript practice code. The interactive path uses a one-shot dedicated Web Worker. Trusted messaging and evaluator capabilities stay inside a closure that learner-created functions cannot resolve; network, module-loading, storage, messaging, and evaluator escape hatches are sealed across reachable globals/prototypes before execution. The worker refuses to run if that boundary cannot be established, rejects module syntax again inside the worker, bounds returned values, and is terminated on timeout. If the worker cannot be created, the asynchronous practice runner fails closed and does not fall back to page-realm execution. The Node deployment additionally serves the worker with a `connect-src 'none'`/`worker-src 'none'` CSP as defense in depth; static hosts may not support that response header.
+AlgoVista executes learner JavaScript and Python in the browser only. JavaScript runs in a one-shot dedicated Web Worker; Python runs in a separate module worker with Pyodide, under its own CSP (no network beyond loading Pyodide from the same origin). Trusted messaging and evaluator capabilities stay inside a closure that learner-created functions cannot resolve; network, module-loading, storage, messaging, and evaluator escape hatches are sealed across reachable globals/prototypes before execution. The worker refuses to run if that boundary cannot be established, rejects module syntax again inside the worker, bounds returned values, and is terminated on timeout. If the worker cannot be created, the asynchronous practice runner fails closed and does not fall back to page-realm execution. The Node deployment additionally serves the worker with a `connect-src 'none'`/`worker-src 'none'` CSP as defense in depth; static hosts may not support that response header.
 
 Reference visual traces never evaluate learner source. Their recipes are repository-owned imported functions, so the main application CSP does not need `unsafe-eval`.
 
@@ -127,3 +127,14 @@ Before accepting real learner accounts:
 - Rotate a leaked provider key and database credential at the provider first, then update the deployment secret and redeploy.
 - Revoke affected sessions, preserve sanitized evidence, determine the exposure window, and notify impacted users when required.
 - Add a regression test for every confirmed vulnerability before closing the incident.
+
+## Rate limits and AI usage
+
+Sign-in, registration, learner writes and AI routes are rate limited. On PostgreSQL the counters live in
+the database (`algovista_rate_limits`), so limits hold across serverless instances; keys are stored only as
+digests, never as raw IP addresses or user ids. If storage is unreachable, a per-instance in-memory limiter
+still applies. Each learner has a daily AI allowance (`AI_DAILY_REQUEST_LIMIT`) and the site has a daily cap
+on provider calls (`AI_GLOBAL_DAILY_LIMIT`); past either, the built-in tutor answers instead. Tutor answers to
+requests that carry no code and no history may be cached for seven days (`algovista_ai_cache`); answers to
+requests that share code or history are never cached.
+

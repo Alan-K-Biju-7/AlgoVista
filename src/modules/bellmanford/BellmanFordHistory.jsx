@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function BellmanFordHistory({ history = [] }) {
   const items = Array.isArray(history) ? history : [];

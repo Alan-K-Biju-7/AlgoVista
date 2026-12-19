@@ -1,10 +1,14 @@
+import { lazy, Suspense } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router-dom';
-import PatternDrill from './train/PatternDrill';
-import ReviewQueue from './train/ReviewQueue';
-import MockInterview from './train/MockInterview';
-import MasteryMap from './train/MasteryMap';
-import MistakeNotebook from './train/MistakeNotebook';
 import './train/Train.css';
+
+// Each section loads on its own, so the page header shows before the
+// problem catalog the drills need has arrived.
+const PatternDrill = lazy(() => import('./train/PatternDrill'));
+const ReviewQueue = lazy(() => import('./train/ReviewQueue'));
+const MockInterview = lazy(() => import('./train/MockInterview'));
+const MasteryMap = lazy(() => import('./train/MasteryMap'));
+const MistakeNotebook = lazy(() => import('./train/MistakeNotebook'));
 
 const SECTIONS = [
   { id: 'patterns', label: 'Pattern drill', blurb: 'See only the problem. Name the technique, the data structure and the target complexity.', Component: PatternDrill },
@@ -34,7 +38,9 @@ export default function TrainPage() {
         </nav>
       </header>
       <div className="train-body">
-        <Component />
+        <Suspense fallback={<p className="review-note" role="status">Loading {active.label.toLowerCase()}…</p>}>
+          <Component />
+        </Suspense>
       </div>
     </div>
   );

@@ -1,4 +1,3 @@
-const INF = Infinity;
 
 export default function BellmanFordEdgeList({ edges, activeEdge, relaxedEdge, negCycleEdges, iteration, totalIter }) {
   return (

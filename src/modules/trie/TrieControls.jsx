@@ -87,7 +87,7 @@ export default function TrieControls({
       )}
 
       <div style={{ marginTop: '0.75rem', padding: '0.6rem 0.75rem', borderRadius: '0.45rem', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', minHeight: '3rem' }}>
-        <p style={{ fontSize: '0.78rem', color: '#a5b4fc', lineHeight: 1.6 }}>{message}</p>
+        <p role="status" aria-live="polite" style={{ fontSize: '0.78rem', color: '#a5b4fc', lineHeight: 1.6 }}>{message}</p>
       </div>
     </div>
   );

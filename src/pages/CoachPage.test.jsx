@@ -74,7 +74,7 @@ test('marks AI Coach as account-protected in primary navigation for signed-out l
   );
 
   const navigation = within(screen.getByRole('navigation', { name: /primary navigation/i }));
-  expect(navigation.getByRole('link', { name: /ai coach.*sign in required/i })).toHaveAttribute(
+  expect(navigation.getByRole('link', { name: /ai coach.*sign in/i })).toHaveAttribute(
     'href',
     '/coach'
   );

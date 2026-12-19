@@ -48,7 +48,7 @@ export function AuthProvider({ children }) {
       try {
         const data = await apiRequest('/api/auth/session');
         if (!active) return;
-        setUser(data.user);
+        setUser(data.user || null);
         setCsrfToken(data.csrfToken || '');
         setProgress(data.progress || {});
         setAuthError('');

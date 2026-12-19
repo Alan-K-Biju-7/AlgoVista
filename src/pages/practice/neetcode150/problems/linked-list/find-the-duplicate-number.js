@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-anonymous-default-export
 export default {
   id: 'find-the-duplicate-number',
   title: 'Find the Duplicate Number',

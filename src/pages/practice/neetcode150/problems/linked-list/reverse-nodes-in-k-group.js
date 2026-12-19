@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-anonymous-default-export
 export default {
   id: 'reverse-nodes-in-k-group',
   title: 'Reverse Nodes in K-Group',

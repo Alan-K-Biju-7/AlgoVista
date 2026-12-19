@@ -19,7 +19,7 @@ export default function AVLCanvas({ root, highlightPath = [], foundVal = null, d
   const maxX = Math.max(...nodes.map((n) => n.x)) + nodeR + 24;
   const maxY = Math.max(...nodes.map((n) => n.y)) + nodeR + 40;
 
-  const getStyle = (val, bf) => {
+  const getStyle = (val) => {
     if (val === deletedVal)           return { fill: '#450a0a', stroke: '#ef4444',  text: '#fca5a5' };
     if (val === foundVal)             return { fill: '#14532d', stroke: '#22c55e',  text: '#86efac' };
     if (rotatedVals.includes(val))    return { fill: '#2e1065', stroke: '#a78bfa',  text: '#e9d5ff' };
@@ -51,7 +51,7 @@ export default function AVLCanvas({ root, highlightPath = [], foundVal = null, d
         ))}
 
         {nodes.map((n) => {
-          const s = getStyle(n.val, n.bf);
+          const s = getStyle(n.val);
           const glowFilter = n.val === foundVal ? 'url(#glow-green)'
             : rotatedVals.includes(n.val) ? 'url(#glow-purple)'
             : highlightPath.includes(n.val) ? 'url(#glow-blue)'

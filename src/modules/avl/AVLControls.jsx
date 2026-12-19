@@ -52,7 +52,7 @@ export default function AVLControls({
       </div>
 
       <div style={{ marginTop: '0.85rem', padding: '0.6rem 0.75rem', borderRadius: '0.45rem', background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)', minHeight: '2.8rem' }}>
-        <p style={{ fontSize: '0.79rem', color: '#a5b4fc', lineHeight: 1.6, margin: 0 }}>{message}</p>
+        <p role="status" aria-live="polite" style={{ fontSize: '0.79rem', color: '#a5b4fc', lineHeight: 1.6, margin: 0 }}>{message}</p>
       </div>
     </div>
   );

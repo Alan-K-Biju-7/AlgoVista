@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import { DSA_BEGINNER_TOTAL } from '../data/dsaBeginnersCurriculum';
-import { NEETCODE150 } from './practice/neetcode150';
+import { PRACTICE_PROBLEM_COUNT } from '../data/catalogStats';
 
 const stats = [
   { value: String(DSA_BEGINNER_TOTAL), label: 'Beginner Concepts' },
   { value: '18', label: 'Visual Labs' },
-  { value: String(NEETCODE150.length), label: 'Practice Missions' },
+  { value: String(PRACTICE_PROBLEM_COUNT), label: 'Practice Missions' },
   { value: '1', label: 'AI Coach' },
 ];
 
@@ -186,7 +186,6 @@ export default function HomePage() {
               <Link
                 key={t.label}
                 to={`/simulator#${t.id}`}
-                aria-label={`Open the ${t.label} visual simulator`}
                 style={{
                 background: 'var(--bg-card)', border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-xl)', padding: '1.1rem',
@@ -248,7 +247,7 @@ export default function HomePage() {
             </div>
             <Link to="/practice" style={{
               padding: '0.7rem 1.5rem', borderRadius: '0.55rem',
-              background: '#8b7cf8', color: '#fff',
+              background: '#8b7cf8', color: '#0b0d1f',
               fontWeight: '700', fontSize: '0.88rem', textDecoration: 'none',
               whiteSpace: 'nowrap', flexShrink: 0,
               boxShadow: '0 0 16px rgba(139,124,248,0.25)',

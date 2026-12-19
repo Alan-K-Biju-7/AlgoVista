@@ -1,4 +1,4 @@
-function barColor(idx, phase, activeRange, leftPart, rightPart, mergeRange, comparing, merged) {
+function barColor(idx, phase, activeRange, leftPart, rightPart, mergeRange, comparing) {
   if (phase === 'done') return { bg: 'var(--accent)', border: 'var(--accent)', text: '#031a14' };
   if (comparing && comparing.includes(idx) && comparing[0] !== -1 && comparing[1] !== -1)
     return { bg: 'rgba(255,209,102,0.2)', border: '#ffd166', text: '#ffd166' };

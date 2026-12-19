@@ -70,7 +70,6 @@ export function evaluateTrustedReferenceSolution(code, testCases) {
       .join('\n  ');
     // This receives repository-authored fixtures only and is never imported by
     // the production app. Do not reuse it for learner input.
-    // eslint-disable-next-line no-new-func
     solution = new Function(`${code}\nreturn ${resolver}\n  null;`)();
   } catch (error) {
     return [{

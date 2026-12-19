@@ -1,2 +1,3 @@
-export { default, TUTOR_MODES } from './ContextualPracticeTutor';
+export { default } from './ContextualPracticeTutor';
+export { TUTOR_MODES } from './tutorPayload';
 

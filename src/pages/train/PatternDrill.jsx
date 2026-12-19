@@ -216,7 +216,7 @@ export default function PatternDrill() {
           </select>
         </label>
         {!finished && (
-          <span className="drill-progress" aria-label={`Question ${index + 1} of ${round.length}`}>
+          <span className="drill-progress" role="img" aria-label={`Question ${index + 1} of ${round.length}`}>
             {round.map((q, i) => (
               <span
                 key={q.problemId}

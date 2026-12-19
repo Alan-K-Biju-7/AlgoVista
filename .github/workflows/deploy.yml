@@ -47,6 +47,9 @@ jobs:
         env:
           CI: 'true'
 
+      - name: Lighthouse (performance, accessibility, best practices)
+        run: npm run build && npx -y @lhci/cli@0.15 autorun --config=lighthouserc.cjs
+
       - name: Build static app
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}

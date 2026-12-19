@@ -1,6 +1,6 @@
 const INF = Infinity;
 
-export default function DijkstraDistTable({ nodes, dist, prev, visited, current, startId, shortestPath }) {
+export default function DijkstraDistTable({ nodes, dist, prev, visited, current, shortestPath }) {
   return (
     <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-xl)', padding: '1.1rem' }}>
       <p style={{ fontSize: '0.65rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: '0.7rem' }}>Distance table</p>

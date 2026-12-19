@@ -1,4 +1,4 @@
-export default function QuickPartitionView({ arr, lo, hi, pivotIdx, pivotVal, i, j, phase, sortedIndices = [] }) {
+export default function QuickPartitionView({ arr, lo, hi, pivotIdx, i, j }) {
   if (lo === null || hi === null || !arr) return null;
 
   const leftZone  = arr.slice(lo, (i !== null && i >= lo) ? i + 1 : lo);

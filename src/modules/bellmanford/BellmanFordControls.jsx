@@ -1,4 +1,3 @@
-import React from 'react';
 
 const SPEED_OPTIONS = [
   { label: '0.5x', value: 1600 },
