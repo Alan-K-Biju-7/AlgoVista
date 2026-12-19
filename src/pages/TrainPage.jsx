@@ -3,12 +3,14 @@ import PatternDrill from './train/PatternDrill';
 import ReviewQueue from './train/ReviewQueue';
 import MockInterview from './train/MockInterview';
 import MasteryMap from './train/MasteryMap';
+import MistakeNotebook from './train/MistakeNotebook';
 import './train/Train.css';
 
 const SECTIONS = [
   { id: 'patterns', label: 'Pattern drill', blurb: 'See only the problem. Name the technique, the data structure and the target complexity.', Component: PatternDrill },
   { id: 'review', label: 'Review', blurb: 'Problems come back just before you would forget them. Clean, fast solves push them further out.', Component: ReviewQueue },
   { id: 'interview', label: 'Mock interview', blurb: 'Explain, code against the clock, and get an interviewer-style report.', Component: MockInterview },
+  { id: 'mistakes', label: 'Mistakes', blurb: 'Every failed submission, with the case it failed on. Replay them until they stop happening.', Component: MistakeNotebook },
   { id: 'mastery', label: 'Mastery map', blurb: 'What you have shown for each technique, and the best problem to do next.', Component: MasteryMap },
 ];
 

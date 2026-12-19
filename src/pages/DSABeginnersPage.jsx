@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AuthPanel from '../components/AuthPanel';
+import PlacementCheck from '../components/learning/PlacementCheck';
 import { useAuth } from '../context/AuthContext';
 import {
   DSA_BEGINNER_CONCEPTS,
@@ -330,6 +331,14 @@ export default function DSABeginnersPage() {
           </div>
         </div>
       </section>
+
+      <PlacementCheck
+        sections={DSA_BEGINNERS_CURRICULUM}
+        onPlace={(sectionId) => {
+          handleSectionSelect(sectionId);
+          document.getElementById('beginner-curriculum')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        }}
+      />
 
       <section className="beginners-learning-loop" aria-labelledby="learning-loop-title">
         <div>

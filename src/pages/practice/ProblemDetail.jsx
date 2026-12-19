@@ -5,6 +5,10 @@ import { runTestsAsync } from './testRunner';
 import { runPythonTestsAsync, warmUpPython } from './pythonRunner';
 import { judgeOptions, loadJudgeSuite, visibleCases } from './judge/judgeSuite';
 import { judgeCode } from './judge/runSubmission';
+import { recordMistake, resolveMistakes } from './mistakeNotebook';
+import { buildBlank } from './fillBlank';
+
+const ComplexityLab = lazy(() => import('./ComplexityLab'));
 import TracerErrorBoundary from './tracer/TracerErrorBoundary';
 import StoryModePanel from './StoryModePanel';
 import ProblemVisualLab from './ProblemVisualLab';
@@ -914,6 +918,23 @@ export default function ProblemDetail({
     sessionHelpRef.current.solutionViewed = true;
     onSolutionViewed?.();
   };
+  // "Build it yourself": the reference with one key line hidden. Seeing the
+  // rest of the solution is real help, so it counts like a deep hint.
+  const [blank, setBlank] = useState(null);
+  const startBlank = async (attempt = 0) => {
+    let source = problem.solution;
+    if (language === 'python') {
+      const { PYTHON_SOLUTIONS } = await import('./neetcode150/python/index');
+      source = PYTHON_SOLUTIONS[problem.id] || '';
+    }
+    const built = buildBlank(source, language === 'python' ? 'python' : 'javascript', attempt);
+    if (!built) return;
+    noteHint(2);
+    setBlank({ ...built, language, revealed: false });
+    setCode(built.code);
+    setResults(null);
+    setTab('editor');
+  };
   const [timerRunning, setTimerRunning] = useState(practiceMode !== 'learn');
   const [submissions, setSubmissions] = useState(() => readLocalJson(submissionsKey(problem.id, accountScope), []));
   const [loadedAccountScope, setLoadedAccountScope] = useState(accountScope);
@@ -1111,6 +1132,10 @@ export default function ProblemDetail({
     saveSubmission(res, kind);
     const { accepted } = judged;
     setAcceptedSubmission(kind === 'submit' && accepted);
+    if (kind === 'submit') {
+      if (accepted) resolveMistakes(problem.id, accountScope);
+      else recordMistake({ problem, language, results: res, code }, accountScope);
+    }
     if (kind === 'submit' && !accepted && practiceMode === 'review') {
       onAttempted(problem.id, { reviewLapse: true });
     }
@@ -1158,6 +1183,7 @@ export default function ProblemDetail({
     ['editor', 'Editor'],
     ['problem', 'Explanation'],
     ['trace', 'Trace'],
+    ['speed', 'Speed lab'],
     ['submissions', `Runs${submissions.length ? ` (${submissions.length})` : ''}`],
     ['solution', 'Solution'],
   ];
@@ -1320,10 +1346,26 @@ export default function ProblemDetail({
               setTab('editor');
             }}
             onTrace={() => handleTrace(0, 'reference')}
+            onFillBlank={() => startBlank(0)}
           />
         </div>
       )}
 
+      {tab === 'editor' && blank && blank.language === language && (
+        <div className="fill-blank-banner" role="status">
+          <span>
+            <strong>Build it yourself:</strong> line {blank.lineNumber} is missing. Write it, then run the tests:
+            any line that makes them pass is correct.
+          </span>
+          {blank.revealed ? (
+            <code>{blank.answer}</code>
+          ) : (
+            <button type="button" onClick={() => { noteSolution(); setBlank({ ...blank, revealed: true }); }}>Show the line</button>
+          )}
+          {blank.candidates > 1 && <button type="button" onClick={() => startBlank(blank.attempt + 1)}>Try another line</button>}
+          <button type="button" onClick={() => setBlank(null)} aria-label="Close the fill-in exercise">✕</button>
+        </div>
+      )}
       {tab === 'editor' && (
         <div className="leetcode-workspace" {...workspacePanelProps('editor')}>
           <aside className="workspace-problem-pane">
@@ -1407,6 +1449,14 @@ export default function ProblemDetail({
               />
             </Suspense>
           </TracerErrorBoundary>
+        </div>
+      )}
+
+      {tab === 'speed' && (
+        <div {...workspacePanelProps('speed')}>
+          <Suspense fallback={<EditorModuleLoading height={240} />}>
+            <ComplexityLab problem={problem} code={code} language={language} />
+          </Suspense>
         </div>
       )}
 

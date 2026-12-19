@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { buildStoryMode } from './storyMode';
+import ExplanationLevels from './ExplanationLevels';
 
 function SignalVisual({ color }) {
   return (
@@ -28,6 +29,7 @@ export default function StoryModePanel({
   problem,
   topicColor,
   onStartEditor,
+  onFillBlank,
   onTrace,
   hasTracer,
 }) {
@@ -140,6 +142,11 @@ export default function StoryModePanel({
             <button type="button" onClick={onTrace}>
               {hasTracer ? 'Watch the solution run' : 'Open Visual'}
             </button>
+            {onFillBlank && (
+              <button type="button" onClick={onFillBlank} title="The solution with one key line missing">
+                Build it yourself: fill one line
+              </button>
+            )}
           </div>
         </section>
 
@@ -164,6 +171,7 @@ export default function StoryModePanel({
           </div>
         </aside>
       </div>
+      <ExplanationLevels problem={problem} color={topicColor} />
     </section>
   );
 }

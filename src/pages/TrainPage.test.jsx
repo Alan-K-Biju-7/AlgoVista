@@ -89,3 +89,21 @@ test('the mastery map shows every technique and an unknown section redirects', (
   expect(screen.getByText(/of 36/)).toBeInTheDocument();
   expect(screen.getAllByRole('link', { name: /^Next: / }).length).toBeGreaterThan(30);
 });
+
+test('the mistake notebook lists open mistakes and replays them', async () => {
+  const { recordMistake } = await import('./practice/mistakeNotebook');
+  recordMistake({
+    problem: { id: 'two-sum', title: 'Two Sum', pattern: 'Arrays & Hashing' },
+    language: 'javascript',
+    results: [{ passed: false, kind: 'wrong-answer', input: '[[3,3],6]', expected: '[0,1]', got: '[0,0]' }],
+    code: 'function solve() { return [0, 0]; }',
+  });
+  renderAt('/train/mistakes');
+  expect(screen.getByRole('heading', { name: 'Two Sum' })).toBeInTheDocument();
+  expect(screen.getByText(/It broke on duplicate values/)).toBeInTheDocument();
+  fireEvent.change(screen.getByRole('textbox', { name: /what should this input return/i }), { target: { value: '[0, 1]' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+  expect(screen.getByRole('status')).toHaveTextContent('Right.');
+  fireEvent.click(screen.getByRole('button', { name: /Fixed \(0\)/ }));
+  expect(screen.getByText('Nothing fixed yet.')).toBeInTheDocument();
+});

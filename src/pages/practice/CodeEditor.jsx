@@ -248,6 +248,7 @@ export default function CodeEditor({
               // End-to-end tests opt in before the page loads; production never sets this flag.
               if (typeof window !== 'undefined' && window.__ALGOVISTA_E2E__) {
                 window.__algovistaSetEditorValue = (text) => editor.setValue(text);
+                window.__algovistaGetEditorValue = () => editor.getValue();
               }
               editor.updateOptions({ tabFocusMode: !tabInserts });
               editor.focus();

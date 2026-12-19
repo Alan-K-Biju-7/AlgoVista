@@ -2446,3 +2446,78 @@
 .unordered-diff > div > span { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.3rem; }
 .unordered-diff > div > div { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .unordered-diff em { font-size: 0.75rem; color: var(--text-muted); }
+
+/* Layered explanations */
+.explain-levels {
+  margin-top: 1.25rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--bg-card);
+  padding: 1rem 1.1rem;
+}
+.explain-levels__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.explain-levels__head h3 { margin: 0; font-size: 1rem; }
+.explain-levels__slider input { width: min(220px, 40vw); accent-color: var(--explain-color); }
+.explain-levels__tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.75rem 0; }
+.explain-levels__tabs button {
+  min-height: 36px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.explain-levels__tabs button.is-active { border-color: var(--explain-color); color: var(--explain-color); }
+.explain-levels__body h4 { margin: 0 0 0.5rem; }
+.explain-levels__body p, .explain-levels__body li { line-height: 1.6; color: var(--text-secondary); }
+.explain-levels__body ol { padding-left: 1.2rem; }
+.explain-levels__example code { background: var(--bg-elevated); padding: 0.1rem 0.3rem; border-radius: 4px; }
+.explain-levels__facts { display: grid; gap: 0.5rem; margin: 0; }
+.explain-levels__facts dt { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+.explain-levels__facts dd { margin: 0.1rem 0 0; color: var(--text-primary); }
+.explain-levels__script { margin: 0.9rem 0 0; padding: 0.7rem 0.9rem; border-left: 3px solid var(--explain-color); background: var(--bg-panel); color: var(--text-primary); }
+.explain-levels__takeaway { margin-top: 0.75rem; font-weight: 600; color: var(--text-primary) !important; }
+
+/* Complexity lab */
+.complexity-lab { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 0.75rem; padding: 1rem 1.1rem; }
+.complexity-lab h3 { margin: 0 0 0.4rem; }
+.complexity-lab__intro { color: var(--text-secondary); line-height: 1.55; margin: 0 0 0.8rem; }
+.complexity-lab__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
+.complexity-lab__run { min-height: 42px; padding: 0.5rem 1rem; border-radius: 0.5rem; border: 1px solid var(--accent); background: var(--accent); color: #031a14; font-weight: 700; cursor: pointer; }
+.complexity-lab__run--ghost { background: transparent; color: var(--text-primary); border-color: var(--border-default); }
+.complexity-lab__run:disabled { opacity: 0.5; cursor: progress; }
+.complexity-lab__note { color: var(--text-secondary); }
+.complexity-lab__note--bad { color: var(--red-soft); }
+.complexity-chart { width: 100%; max-width: 640px; height: auto; display: block; }
+.complexity-chart__axis { stroke: var(--border-strong, #3a4a5e); stroke-width: 1; }
+.complexity-chart__tick { fill: var(--text-muted); font-size: 10px; }
+.complexity-chart__label { fill: var(--text-muted); font-size: 11px; }
+.complexity-chart__curve { fill: none; stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.7; }
+.complexity-chart__series path { fill: none; stroke-width: 2.5; }
+.complexity-chart__series--mine path { stroke: var(--accent); }
+.complexity-chart__series--mine circle { fill: var(--accent); }
+.complexity-chart__series--reference path { stroke: var(--blue-soft); }
+.complexity-chart__series--reference circle { fill: var(--blue-soft); }
+.complexity-lab__legend { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; padding: 0; margin: 0.5rem 0; font-size: 0.82rem; color: var(--text-secondary); }
+.complexity-lab__key::before { content: ''; display: inline-block; width: 1.1rem; height: 3px; margin-right: 0.4rem; vertical-align: middle; background: var(--accent); }
+.complexity-lab__key--reference::before { background: var(--blue-soft); }
+.complexity-lab__key--curve::before { background: none; border-top: 2px dashed var(--text-muted); height: 0; }
+.complexity-lab__table { border-collapse: collapse; margin: 0.5rem 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.complexity-lab__table th, .complexity-lab__table td { padding: 0.25rem 0.75rem; text-align: right; border-bottom: 1px solid var(--border-subtle); }
+.complexity-lab__verdict { margin: 0.75rem 0 0; padding: 0.6rem 0.8rem; border-left: 3px solid var(--text-muted); background: var(--bg-panel); }
+.complexity-lab__verdict.is-good { border-color: var(--green-soft); }
+.complexity-lab__verdict.is-bad { border-color: var(--red-soft); }
+
+/* Build it yourself */
+.fill-blank-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
+  margin: 0 0 0.75rem; padding: 0.6rem 0.9rem;
+  border: 1px solid var(--yellow-soft); border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--yellow-soft) 8%, var(--bg-card));
+  color: var(--text-primary); font-size: 0.9rem;
+}
+.fill-blank-banner span { flex: 1 1 320px; }
+.fill-blank-banner button { min-height: 36px; padding: 0.3rem 0.7rem; border-radius: 0.4rem; border: 1px solid var(--border-default); background: transparent; color: var(--text-primary); cursor: pointer; }
+.fill-blank-banner code { background: var(--bg-elevated); padding: 0.15rem 0.4rem; border-radius: 4px; }

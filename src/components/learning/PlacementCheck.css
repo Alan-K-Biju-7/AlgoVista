@@ -1,0 +1,36 @@
+.placement {
+  margin: 1rem 0;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--border-default);
+  border-radius: 0.75rem;
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+.placement--closed p { margin: 0; color: var(--text-secondary); }
+.placement h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+.placement__count { margin: 0 0 0.5rem; color: var(--text-muted); font-size: 0.85rem; }
+.placement__question { border: 0; padding: 0; margin: 0 0 0.9rem; display: grid; gap: 0.45rem; }
+.placement__question legend { font-weight: 700; margin-bottom: 0.6rem; line-height: 1.5; }
+.placement__option {
+  display: flex; gap: 0.6rem; align-items: center;
+  min-height: 44px; padding: 0.5rem 0.8rem;
+  border: 1px solid var(--border-default); border-radius: 0.5rem;
+  background: var(--bg-panel); cursor: pointer;
+  text-transform: none; letter-spacing: normal; font-size: 0.95rem; font-weight: 500; color: var(--text-primary);
+}
+.placement__option.is-chosen { border-color: var(--accent); }
+.placement__option input { accent-color: var(--accent); width: auto; min-height: 0; flex: none; margin: 0; }
+.placement__option { justify-content: flex-start; text-align: left; }
+.placement__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.placement__start {
+  min-height: 44px; padding: 0.5rem 1.1rem; border-radius: 0.5rem;
+  border: 1px solid var(--accent); background: var(--accent); color: #031a14; font-weight: 700; cursor: pointer;
+}
+.placement__start:disabled { opacity: 0.45; cursor: not-allowed; }
+.placement__link { background: none; border: 0; padding: 0.3rem 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+.placement__link:disabled { color: var(--text-muted); }
+.placement__review { list-style: none; padding: 0; display: grid; gap: 0.4rem; margin: 0.5rem 0 1rem; }
+.placement__review li { line-height: 1.5; color: var(--text-secondary); }
+.placement__review .is-right > span:first-child { color: var(--green-soft); }
+.placement__review .is-wrong > span:first-child { color: var(--red-soft); }
+.placement__explain { display: block; color: var(--text-primary); margin-left: 1.2rem; }
