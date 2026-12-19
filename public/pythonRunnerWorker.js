@@ -48,9 +48,85 @@ def _pick_function(namespace):
         return functions[0]
     return None
 
+class _RandomNode:
+    def __init__(self, x=0, next=None, random=None):
+        self.val, self.next, self.random = x, next, random
+
+class _GraphNode:
+    def __init__(self, val=0, neighbors=None):
+        self.val, self.neighbors = val, neighbors if neighbors is not None else []
+
+class _TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val, self.left, self.right = val, left, right
+
+_RandomNode.__name__ = _RandomNode.__qualname__ = 'Node'
+_GraphNode.__name__ = _GraphNode.__qualname__ = 'Node'
+_TreeNode.__name__ = _TreeNode.__qualname__ = 'TreeNode'
+
+_HARNESS = {
+    'randomList': ({'Node': _RandomNode}, ['solve']),
+    'graph': ({'Node': _GraphNode}, ['solve']),
+    'stringCodec': ({}, ['encode', 'decode']),
+    'treeCodec': ({'TreeNode': _TreeNode}, ['serialize', 'deserialize']),
+}
+_LIMIT = 200000
+
+class _HarnessError(Exception):
+    pass
+
+def _pick_named(namespace, name):
+    if callable(namespace.get(name)):
+        return namespace[name]
+    # LeetCode style: class Codec with the two methods.
+    for value in list(namespace.values()):
+        if isinstance(value, type) and callable(getattr(value, name, None)) and getattr(value, '__module__', None) == '__main__':
+            return getattr(value(), name)
+    return None
+
+def _build_tree(values):
+    if not values or values[0] is None:
+        return None
+    root = _TreeNode(values[0])
+    queue, head, i = [root], 0, 1
+    while head < len(queue) and i < len(values):
+        node = queue[head]; head += 1
+        if i < len(values) and values[i] is not None:
+            node.left = _TreeNode(values[i]); queue.append(node.left)
+        i += 1
+        if i < len(values) and values[i] is not None:
+            node.right = _TreeNode(values[i]); queue.append(node.right)
+        i += 1
+    return root
+
+def _read_tree(root):
+    out, queue, head, seen = [], [root], 0, set()
+    if root is None:
+        return []
+    while head < len(queue):
+        node = queue[head]; head += 1
+        if node is None:
+            out.append(None)
+            continue
+        if id(node) in seen:
+            raise _HarnessError('The rebuilt tree contains a cycle or a shared node.')
+        seen.add(id(node))
+        if len(seen) > _LIMIT:
+            raise _HarnessError('The rebuilt tree is far larger than the original.')
+        out.append(getattr(node, 'val', None))
+        queue.append(getattr(node, 'left', None))
+        queue.append(getattr(node, 'right', None))
+    while out and out[-1] is None:
+        out.pop()
+    return out
+
 class _Session:
-    def __init__(self, code):
+    def __init__(self, code, harness=None):
+        self.code = code
+        self.harness = harness if harness in _HARNESS else None
         self.namespace = {'__name__': '__main__'}
+        if self.harness:
+            self.namespace.update(_HARNESS[self.harness][0])
         self.error = None
         try:
             exec(compile(code, '<solution.py>', 'exec'), self.namespace)
@@ -60,22 +136,116 @@ class _Session:
         except BaseException as error:
             self.error = ('runtime', _format_error(error))
             return
+        if self.harness:
+            self.fn = None
+            missing = [name for name in _HARNESS[self.harness][1] if _pick_named(self.namespace, name) is None]
+            if missing:
+                self.error = ('runtime', 'Define ' + ' and '.join(f'def {name}(...)' for name in missing) + ' for this problem.')
+            return
         self.fn = _pick_function(self.namespace)
         if self.fn is None:
             self.error = ('runtime', 'Could not find a function to test. Define def solve(...) for this practice problem.')
+
+    def _invoke(self, args, in_place_arg):
+        if self.harness:
+            return self._run_harness(args)
+        returned = self.fn(*args)
+        if returned is None and in_place_arg is not None:
+            returned = args[in_place_arg]
+        return returned
+
+    def _run_harness(self, args):
+        kind = self.harness
+        data = args[0] if args else None
+        if kind == 'randomList':
+            encoded = data or []
+            originals = [_RandomNode(pair[0]) for pair in encoded]
+            for i, node in enumerate(originals):
+                node.next = originals[i + 1] if i + 1 < len(originals) else None
+                node.random = None if encoded[i][1] is None else originals[encoded[i][1]]
+            original_ids = {id(n) for n in originals}
+            head = _pick_named(self.namespace, 'solve')(originals[0] if originals else None)
+            order, index = [], {}
+            node = head
+            while node is not None:
+                if id(node) in original_ids:
+                    raise _HarnessError('The returned list reuses an original node: build new nodes for a deep copy.')
+                if id(node) in index:
+                    raise _HarnessError('The returned list loops back on itself through next.')
+                index[id(node)] = len(order)
+                order.append(node)
+                if len(order) > _LIMIT:
+                    raise _HarnessError('The returned list is far longer than the original.')
+                node = getattr(node, 'next', None)
+            out = []
+            for node in order:
+                random = getattr(node, 'random', None)
+                if random is None:
+                    out.append([node.val, None])
+                elif id(random) in original_ids:
+                    raise _HarnessError('A random pointer in the copy points into the original list.')
+                elif id(random) not in index:
+                    raise _HarnessError('A random pointer in the copy points outside the copied list.')
+                else:
+                    out.append([node.val, index[id(random)]])
+            return out
+        if kind == 'graph':
+            adj = data or []
+            originals = [_GraphNode(i + 1) for i in range(len(adj))]
+            for node, neighbors in zip(originals, adj):
+                node.neighbors = [originals[v - 1] for v in neighbors]
+            original_ids = {id(n) for n in originals}
+            start = _pick_named(self.namespace, 'solve')(originals[0] if originals else None)
+            if start is None:
+                return []
+            by_val, queue, head, seen = {}, [start], 0, {id(start)}
+            while head < len(queue):
+                node = queue[head]; head += 1
+                if id(node) in original_ids:
+                    raise _HarnessError('The returned graph reuses an original node: build new nodes for a deep copy.')
+                if node.val in by_val:
+                    raise _HarnessError(f'Two different copied nodes have the value {node.val}.')
+                by_val[node.val] = node
+                for nxt in node.neighbors:
+                    if id(nxt) not in seen:
+                        seen.add(id(nxt)); queue.append(nxt)
+                if len(seen) > _LIMIT:
+                    raise _HarnessError('The returned graph is far larger than the original.')
+            out = []
+            for v in range(1, len(by_val) + 1):
+                if v not in by_val:
+                    raise _HarnessError('The copied graph is missing a node or has wrong values.')
+                out.append([n.val for n in by_val[v].neighbors])
+            return out
+        # Codecs: the second half runs in a fresh copy of the program, so only
+        # the returned string can carry the data across.
+        other = _Session(self.code, self.harness)
+        if other.error:
+            raise _HarnessError(other.error[1])
+        if kind == 'stringCodec':
+            encoded = _pick_named(self.namespace, 'encode')(list(data or []))
+            if not isinstance(encoded, str):
+                raise _HarnessError(f'encode must return a single string, not {type(encoded).__name__}.')
+            return _pick_named(other.namespace, 'decode')(encoded)
+        if kind == 'treeCodec':
+            text = _pick_named(self.namespace, 'serialize')(_build_tree(data or []))
+            if not isinstance(text, str):
+                raise _HarnessError(f'serialize must return a string, not {type(text).__name__}.')
+            return _read_tree(_pick_named(other.namespace, 'deserialize')(text))
+        raise _HarnessError(f'Unknown harness {kind}.')
 
     def run(self, input_json, in_place_arg):
         args = _loads(input_json)
         started = _time.perf_counter()
         try:
-            returned = self.fn(*args)
+            returned = self._invoke(args, in_place_arg)
+        except _HarnessError as error:
+            return _dumps({'ok': False, 'error': str(error), 'ms': (_time.perf_counter() - started) * 1000})
         except RecursionError:
             return _dumps({'ok': False, 'error': 'RecursionError: maximum recursion depth exceeded. Use an explicit stack or a loop for deep inputs.', 'ms': (_time.perf_counter() - started) * 1000})
         except BaseException as error:
             return _dumps({'ok': False, 'error': _format_error(error), 'ms': (_time.perf_counter() - started) * 1000})
         elapsed = (_time.perf_counter() - started) * 1000
-        if returned is None and in_place_arg is not None:
-            returned = args[in_place_arg]
         try:
             return _dumps({'ok': True, 'value': returned, 'ms': elapsed}, default=_to_plain, allow_nan=False)
         except (TypeError, ValueError) as error:
@@ -174,10 +344,7 @@ class _Session:
         truncated = False
         _sys.settrace(tracer)
         try:
-            returned = self.fn(*args)
-            if returned is None and in_place_arg is not None:
-                returned = args[in_place_arg]
-            outcome['value'] = returned
+            outcome['value'] = self._invoke(args, in_place_arg)
         except _Limit:
             truncated = True
             outcome = {'ok': False, 'error': f'Trace stopped after {max_steps} steps.'}
@@ -252,7 +419,8 @@ async function handle(request) {
   const testCases = Array.isArray(request.testCases) ? request.testCases : [];
   const compareSpec = request.compare ?? 'exact';
   const inPlaceArg = Number.isInteger(request.inPlaceArg) ? request.inPlaceArg : null;
-  const session = harness.Session(String(request.code || ''));
+  const harnessKind = typeof request.harness === 'string' && judge.harnessNames.includes(request.harness) ? request.harness : null;
+  const session = harness.Session(String(request.code || ''), harnessKind);
   const setupError = session.error ? session.error.toJs() : null;
   if (setupError) {
     const [kind, message] = setupError;

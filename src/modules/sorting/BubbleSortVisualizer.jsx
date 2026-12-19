@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import usePrediction from '../shared/prediction/usePrediction';
+import PredictionPanel from '../shared/prediction/PredictionPanel';
 
 const card = {
   background: 'var(--bg-card)',
@@ -102,7 +104,19 @@ function BubbleSortVisualizer() {
     });
   };
 
-  const handleStep = () => { if (isRunning) return; performStep(); };
+  const prediction = usePrediction('bubble-sort');
+  const nextQuestion = () => {
+    if (isSorted || j + 1 >= values.length) return null;
+    const a = values[j];
+    const b = values[j + 1];
+    return {
+      prompt: `Comparing ${a} (index ${j}) with ${b} (index ${j + 1}). Will they swap?`,
+      options: [{ key: 'swap', label: 'Yes, swap' }, { key: 'stay', label: 'No, leave them' }],
+      answer: a > b ? 'swap' : 'stay',
+      explain: a > b ? `${a} > ${b}, so the larger value bubbles right.` : `${a} ≤ ${b} is already in order.`,
+    };
+  };
+  const handleStep = () => { if (isRunning) return; prediction.guard(nextQuestion(), performStep); };
   const toggleAutoRun = () => { if (isSorted) return; setIsRunning((prev) => !prev); };
 
   useEffect(() => {
@@ -127,9 +141,10 @@ function BubbleSortVisualizer() {
 
         <div style={card}>
           <p style={cardLabel}>Controls</p>
+          <PredictionPanel prediction={prediction} />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
             <button onClick={handleRandomize} disabled={isRunning}>Randomize</button>
-            <button onClick={handleStep} disabled={isRunning}>Step</button>
+            <button onClick={handleStep} disabled={isRunning || Boolean(prediction.pending)}>Step</button>
             <button onClick={toggleAutoRun}>{isRunning ? 'Pause' : 'Auto run'}</button>
             <button onClick={handleReset} disabled={isRunning}>Reset</button>
           </div>

@@ -101,6 +101,10 @@ vi.mock('react-router-dom', () => {
     return {};
   }
 
+  function useSearchParams() {
+    return [new URLSearchParams(globalThis.location.search), () => {}];
+  }
+
   return {
     BrowserRouter,
     Routes,
@@ -109,6 +113,7 @@ vi.mock('react-router-dom', () => {
     useLocation,
     useNavigate,
     useParams,
+    useSearchParams,
   };
 });
 

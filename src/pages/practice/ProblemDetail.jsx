@@ -3,7 +3,8 @@ import HintSystem from './HintSystem';
 import TestResults from './TestResults';
 import { runTestsAsync } from './testRunner';
 import { runPythonTestsAsync, warmUpPython } from './pythonRunner';
-import { buildSubmissionCases, judgeOptions, loadJudgeSuite, visibleCases } from './judge/judgeSuite';
+import { judgeOptions, loadJudgeSuite, visibleCases } from './judge/judgeSuite';
+import { judgeCode } from './judge/runSubmission';
 import TracerErrorBoundary from './tracer/TracerErrorBoundary';
 import StoryModePanel from './StoryModePanel';
 import ProblemVisualLab from './ProblemVisualLab';
@@ -18,7 +19,6 @@ import AuthRequired from '../../components/AuthRequired';
 const CodeEditor = lazy(() => import('./CodeEditor'));
 const TraceWorkbench = lazy(() => import('./trace/TraceWorkbench'));
 
-const PYTHON_SPEED_FACTOR = 25;
 
 function describeSuite(suite) {
   const parts = [`${suite.visible.length} visible tests here`, `${suite.hidden.length} hidden tests on Submit`];
@@ -904,6 +904,16 @@ export default function ProblemDetail({
   const [pythonSolution, setPythonSolution] = useState('');
   const [tab, setTab] = useState(practiceMode === 'learn' ? 'story' : 'editor');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  // Help used in this sitting only; older hints must not drag every later review down.
+  const sessionHelpRef = useRef({ hintDepth: 0, solutionViewed: false });
+  const noteHint = (depth) => {
+    sessionHelpRef.current.hintDepth = Math.max(sessionHelpRef.current.hintDepth, Number(depth) || 1);
+    onHintViewed?.(depth);
+  };
+  const noteSolution = () => {
+    sessionHelpRef.current.solutionViewed = true;
+    onSolutionViewed?.();
+  };
   const [timerRunning, setTimerRunning] = useState(practiceMode !== 'learn');
   const [submissions, setSubmissions] = useState(() => readLocalJson(submissionsKey(problem.id, accountScope), []));
   const [loadedAccountScope, setLoadedAccountScope] = useState(accountScope);
@@ -1093,51 +1103,26 @@ export default function ProblemDetail({
   const handleRun = async (kind = 'run') => {
     onAttempted(problem.id, { durationSeconds: elapsedSeconds, language });
     setIsExecuting(true);
-    const suite = judgeSuite || await loadJudgeSuite(problem.id);
-    const options = judgeOptions(suite);
-    const isSubmit = kind === 'submit';
-    const cases = isSubmit ? await buildSubmissionCases(problem, suite) : visibleCases(problem, suite);
-    const isPython = language === 'python';
-    if (isPython) {
-      // Python in the browser is much slower than JavaScript, so its speed
-      // limit is scaled; the speed test still separates O(n) from O(n²).
-      cases.forEach((c) => { if (c.performance) c.timeLimitMs = Math.min(15_000, c.timeLimitMs * PYTHON_SPEED_FACTOR); });
-    }
-    const perfLimit = cases.find((c) => c.performance)?.timeLimitMs || 0;
-    const timeoutMs = isSubmit ? (isPython ? 15_000 : 5000) + perfLimit : (isPython ? 8000 : 3000);
-    const run = isPython ? runPythonTestsAsync : runTestsAsync;
-    let res = await run(code, cases, { ...options, timeoutMs });
-    // A time-out on the large speed test stops the whole run, so rerun the
-    // smaller tests to report their real results next to "too slow".
-    const timedOut = res[0]?.kind === 'timeout' ? res[0] : null;
-    if (timedOut && cases[timedOut.caseIndex]?.performance) {
-      const smaller = cases.filter((c) => !c.performance);
-      const rest = await run(code, smaller, { ...options, timeoutMs });
-      const speedFailure = {
-        ...timedOut,
-        performance: true,
-        hidden: true,
-        input: '',
-        error: `Stopped after ${timeoutMs} ms on the large speed test (${suite.performance.n.toLocaleString()} items). A faster approach is needed.`,
-      };
-      res = Object.assign([...rest, speedFailure], { runtimeMs: rest.runtimeMs });
-    }
-    const firstHiddenFailure = res.findIndex((r) => r.hidden && !r.passed && !r.performance);
-    setFailingHiddenCase(firstHiddenFailure >= 0 ? { ...cases[firstHiddenFailure], label: 'failing hidden test' } : null);
-    res.compare = options.compare;
-    res.submission = isSubmit;
-    res.totals = {
-      visible: cases.filter((c) => !c.hidden).length,
-      hidden: cases.filter((c) => c.hidden && !c.performance).length,
-      performance: cases.some((c) => c.performance),
-    };
+    const judged = await judgeCode({ problem, code, language, kind, suite: judgeSuite });
+    const res = judged.results;
+    setFailingHiddenCase(judged.failingHiddenCase);
     setIsExecuting(false);
     setResults(res);
     saveSubmission(res, kind);
-    const accepted = Boolean(res.length && res.every((r) => r.passed));
+    const { accepted } = judged;
     setAcceptedSubmission(kind === 'submit' && accepted);
+    if (kind === 'submit' && !accepted && practiceMode === 'review') {
+      onAttempted(problem.id, { reviewLapse: true });
+    }
     if (kind === 'submit' && accepted) {
-      onSolved(problem.id, { durationSeconds: elapsedSeconds, language, mode: practiceMode });
+      onSolved(problem.id, {
+        durationSeconds: elapsedSeconds,
+        language,
+        mode: practiceMode,
+        difficulty: problem.difficulty,
+        sessionHintDepth: sessionHelpRef.current.hintDepth,
+        sessionSolutionViewed: sessionHelpRef.current.solutionViewed,
+      });
       if (kind === 'submit') setTimerRunning(false);
     }
   };
@@ -1187,7 +1172,7 @@ export default function ProblemDetail({
   });
 
   const activateWorkspaceTab = (id) => {
-    if (id === 'solution') onSolutionViewed?.();
+    if (id === 'solution') noteSolution();
     setTab(id);
   };
 
@@ -1350,7 +1335,7 @@ export default function ProblemDetail({
               topicColor={topicColor}
               accountScope={accountScope}
             />
-            {practiceMode === 'learn' && <HintSystem hints={problem.hints || []} onReveal={onHintViewed} />}
+            {practiceMode === 'learn' && <HintSystem hints={problem.hints || []} onReveal={noteHint} />}
           </aside>
           <EditorWorkspace
             code={code}
@@ -1359,7 +1344,7 @@ export default function ProblemDetail({
             handleCustomRun={handleCustomRun}
             handleTrace={handleTrace}
             onShowSolution={() => {
-              onSolutionViewed?.();
+              noteSolution();
               setTab('solution');
             }}
             onReviewVisual={() => setTab('visual')}

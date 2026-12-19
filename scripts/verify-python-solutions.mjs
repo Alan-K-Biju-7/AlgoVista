@@ -11,6 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { createServer } from 'vite';
 
 const require = createRequire(import.meta.url);
@@ -20,29 +21,41 @@ const SUITES = path.join(ROOT, 'src/pages/practice/neetcode150/judge-tests');
 const PYTHON = process.env.PYTHON || 'python3';
 // Pyodide in a browser runs roughly 1.5-3x slower than native CPython.
 const BROWSER_SLOWDOWN = 3;
-const PYTHON_SPEED_FACTOR = 25; // keep in sync with ProblemDetail.jsx
+const PYTHON_SPEED_FACTOR = 25; // keep in sync with judge/runSubmission.js
 
-const HARNESS = String.raw`
-import json, sys, time
-code = open(sys.argv[1]).read()
-cases = json.load(open(sys.argv[2]))
-in_place = json.loads(sys.argv[3])
-ns = {"__name__": "__main__"}
-exec(compile(code, "<solution.py>", "exec"), ns)
-fn = ns["solve"]
-out = []
-sys.setrecursionlimit(3000)
-for args in cases:
-    start = time.perf_counter()
-    try:
-        value = fn(*args)
-        if value is None and in_place is not None:
-            value = args[in_place]
-        out.append({"ok": True, "value": value, "ms": (time.perf_counter() - start) * 1000})
-    except Exception as e:
-        out.append({"ok": False, "error": f"{type(e).__name__}: {e}"})
-print(json.dumps(out, default=lambda v: sorted(v, key=repr) if isinstance(v, (set, frozenset)) else list(v)))
+// Run the browser worker's own Python harness (the _Session class) under
+// CPython, so the harness code learners hit is what gets checked here.
+const WORKER = fs.readFileSync(path.join(ROOT, 'public/pythonRunnerWorker.js'), 'utf8');
+const WORKER_HARNESS = WORKER.match(/const HARNESS = String\.raw`([\s\S]*?)`;/)[1];
+const HARNESS = `${WORKER_HARNESS}
+import json as json_, sys as sys_
+code = open(sys_.argv[1]).read()
+cases = json_.load(open(sys_.argv[2]))
+in_place = json_.loads(sys_.argv[3])
+harness_kind = json_.loads(sys_.argv[4])
+session = _Session(code, harness_kind)
+if session.error:
+    raise SystemExit(session.error[1])
+print(json_.dumps([json_.loads(session.run(json_.dumps(args), in_place)) for args in cases]))
 `;
+
+function jsReference(id, solution, harness) {
+  const globals = { Map, Set, Math, JSON, Array, Object, Number, String, Infinity };
+  if (harness) {
+    const names = judge.harnessFunctions[harness];
+    const instantiate = (bindings) => vm.runInNewContext(
+      `(function () {\n${solution}\nreturn { ${names.map((n) => `${n}: typeof ${n} !== 'undefined' ? ${n} : undefined`).join(', ')} };\n})()`,
+      { ...globals, ...bindings },
+    );
+    return (input) => judge.runHarness(harness, structuredClone(input), instantiate);
+  }
+  const fn = vm.runInNewContext(`${solution};solve`, globals);
+  return (input, inPlaceArg) => {
+    const copy = structuredClone(input);
+    const out = fn(...copy);
+    return out === undefined && Number.isInteger(inPlaceArg) ? copy[inPlaceArg] : out;
+  };
+}
 
 const only = new Set(process.argv.slice(2));
 const server = await createServer({ root: ROOT, configFile: false, server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' });
@@ -68,17 +81,13 @@ try {
       const { seed, n, opts, timeLimitMs } = suite.performance;
       const input = JUDGE_SPECS[suite.id].gen(createRandom(seed), n, opts || {});
       // Expected answer from the JavaScript reference, as in the browser.
-      const vm = await import('node:vm');
-      const ref = vm.runInNewContext(`${jsSolutions[suite.id]};solve`, { Map, Set, Math, JSON, Array, Object, Number, String, Infinity });
-      const copy = structuredClone(input);
-      let expected = ref(...copy);
-      if (expected === undefined && Number.isInteger(suite.inPlaceArg)) expected = copy[suite.inPlaceArg];
+      const expected = jsReference(suite.id, jsSolutions[suite.id], suite.harness)(input, suite.inPlaceArg);
       perfCase = { input, expected, limit: timeLimitMs * PYTHON_SPEED_FACTOR };
     }
     const all = perfCase ? [...cases, perfCase] : cases;
     fs.writeFileSync(path.join(tmp, 'code.py'), code);
     fs.writeFileSync(path.join(tmp, 'cases.json'), JSON.stringify(all.map((c) => c.input)));
-    const run = spawnSync(PYTHON, [path.join(tmp, 'harness.py'), path.join(tmp, 'code.py'), path.join(tmp, 'cases.json'), JSON.stringify(Number.isInteger(suite.inPlaceArg) ? suite.inPlaceArg : null)], { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 120_000 });
+    const run = spawnSync(PYTHON, [path.join(tmp, 'harness.py'), path.join(tmp, 'code.py'), path.join(tmp, 'cases.json'), JSON.stringify(Number.isInteger(suite.inPlaceArg) ? suite.inPlaceArg : null), JSON.stringify(suite.harness || null)], { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 120_000 });
     if (run.status !== 0) { failures.push(`${suite.id}: python failed: ${(run.stderr || run.error?.message || '').trim().split('\n').pop()}`); continue; }
     const outputs = JSON.parse(run.stdout);
     for (let i = 0; i < all.length; i += 1) {

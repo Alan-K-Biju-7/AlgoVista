@@ -36,7 +36,7 @@ export default function QuickSortControls({
       <p style={sLbl}>Playback</p>
       <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
         {btn('◀', onStepBack, '', stepIndex <= 0 || isRunning)}
-        {btn('Step ▶', onStepForward, '', stepIndex >= totalSteps - 1 || isRunning)}
+        {btn('Step ▶', onStepForward, '', (totalSteps > 0 && stepIndex >= totalSteps - 1) || isRunning)}
         {!isRunning ? btn('Auto ▶', onAutoRun, 'primary', totalSteps === 0) : btn('Stop ■', onStop, 'danger')}
       </div>
 

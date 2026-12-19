@@ -140,6 +140,8 @@ test('local adapter atomically migrates the legacy JSON shape without retaining 
     solvedAt: null,
     nextReviewAt: null,
     lastDurationSeconds: 0,
+    reviewEase: null,
+    reviewIntervalDays: 0,
     updatedAt: '2025-01-02T00:00:00.000Z',
   });
 });
@@ -588,6 +590,8 @@ test('PostgreSQL practice upsert round-trips the complete learning record', asyn
     solved_at: '2026-01-01T03:04:05.000Z',
     next_review_at: '2026-01-09T03:04:05.000Z',
     last_duration_seconds: 420,
+    review_ease: 236,
+    review_interval_days: 6,
     created_at: '2026-01-01T03:04:05.000Z',
     updated_at: '2026-01-02T03:04:05.000Z',
   };
@@ -620,6 +624,8 @@ test('PostgreSQL practice upsert round-trips the complete learning record', asyn
     solvedAt: row.solved_at,
     nextReviewAt: row.next_review_at,
     lastDurationSeconds: row.last_duration_seconds,
+    reviewEase: row.review_ease,
+    reviewIntervalDays: row.review_interval_days,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -628,11 +634,63 @@ test('PostgreSQL practice upsert round-trips the complete learning record', asyn
   assert.match(captured.sql, /bookmarked, evidence_level/);
   assert.match(captured.sql, /review_count, explanation, confidence/);
   assert.match(captured.sql, /solved_at/);
-  assert.equal(captured.parameters.length, 21);
+  assert.match(captured.sql, /review_ease = EXCLUDED\.review_ease/);
+  assert.equal(captured.parameters.length, 23);
+  assert.deepEqual(captured.parameters.slice(21), [236, 6]);
+  assert.equal(result.reviewEase, 236);
+  assert.equal(result.reviewIntervalDays, 6);
   assert.equal(result.bookmarked, true);
   assert.equal(result.reviewCount, 3);
   assert.equal(result.explanation, row.explanation);
   assert.equal(result.confidence, 'confident');
   assert.equal(result.solvedAt, row.solved_at);
   assert.equal(result.lastDurationSeconds, 420);
+});
+
+test('practice records keep the spaced-review schedule and reject out-of-range values', async (t) => {
+  const { filePath, storage } = await localFixture(t);
+  const user = await createTestUser(storage, 'sm2');
+  const saved = await storage.upsertPracticeProgress({
+    userId: user.id,
+    problemId: 'two-sum',
+    language: 'javascript',
+    status: 'solved',
+    attempts: 1,
+    passes: 1,
+    evidenceLevel: 'independent',
+    lastVerdict: 'accepted',
+    nextReviewAt: BASE_TIME + 6 * 86_400_000,
+    reviewEase: 236,
+    reviewIntervalDays: 6,
+    updatedAt: BASE_TIME,
+  });
+  assert.equal(saved.reviewEase, 236);
+  assert.equal(saved.reviewIntervalDays, 6);
+
+  // A later patch without schedule fields keeps the stored schedule.
+  const patched = await storage.upsertPracticeProgress({
+    userId: user.id, problemId: 'two-sum', language: 'javascript', attempts: 2, updatedAt: BASE_TIME + 1,
+  });
+  assert.equal(patched.reviewEase, 236);
+  assert.equal(patched.reviewIntervalDays, 6);
+
+  for (const bad of [{ reviewEase: 90 }, { reviewEase: 301 }, { reviewIntervalDays: -1 }, { reviewIntervalDays: 400 }]) {
+    await assert.rejects(storage.upsertPracticeProgress({
+      userId: user.id, problemId: 'two-sum', language: 'javascript', ...bad, updatedAt: BASE_TIME + 2,
+    }));
+  }
+
+  const persisted = JSON.parse(await fs.promises.readFile(filePath, 'utf8'));
+  const entry = persisted.practiceProgress?.find?.((item) => item.userId === user.id)
+    || Object.values(persisted.practiceProgress || {}).find((item) => item.userId === user.id);
+  assert.equal(entry.reviewEase, 236);
+});
+
+test('migration 5 adds the review schedule columns with range checks', () => {
+  const migration = POSTGRES_MIGRATIONS.find((m) => m.version === 5);
+  assert.ok(migration);
+  const sql = migration.statements.join('\n');
+  assert.match(sql, /review_ease SMALLINT/);
+  assert.match(sql, /BETWEEN 130 AND 300/);
+  assert.match(sql, /review_interval_days SMALLINT NOT NULL DEFAULT 0/);
 });

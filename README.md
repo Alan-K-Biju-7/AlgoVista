@@ -63,9 +63,17 @@ A failed case is treated as a learning event. AlgoVista shows:
 
 Every practice problem has a **Trace** tab that runs your own JavaScript or Python on any test case and replays it line by line: arrays with pointer arrows, DP tables, hash maps, linked lists and trees are drawn as they change, along with the call stack and the recursion tree. When an answer is wrong, AlgoVista traces a correct solution on the same input and points to the first variable whose value departs from it, the line that wrote it, or the repeated state that makes a loop endless. See [the tracer README](src/pages/practice/trace/README.md).
 
-### Interactive simulations
+### Interview training (`/train`)
+
+- **Pattern drill.** You see only a problem statement and pick the technique, the data structure and the target complexity. Every one of the 150 problems is mapped to one of 36 techniques; wrong options are drawn from the techniques people confuse, and later rounds lean towards the ones you miss.
+- **Spaced review.** Each solve schedules the problem again with an SM-2 style interval based on what happened: alone and quickly pushes it out, hints bring it back sooner, a failed review resets it to tomorrow. The schedule is synced to your account (`review_ease`, `review_interval_days`).
+- **Mock interview.** Explain your approach, complexity and edge cases first, then code against a clock. Hints and failed submissions cost points. The report scores communication, correctness, complexity and edge cases out of 100, with a hire/no-hire verdict.
+- **Mastery map.** For each technique: how far your evidence goes (seen, with help, alone, recalled later, under time), whether it is interview-ready, and the next problem to do.
+
 
 Learners can step, play, pause, reset, change speed, and inspect algorithm state in visual labs. The lesson and simulator share vocabulary so the visualization reinforces the same invariant instead of becoming a disconnected animation.
+
+Turn on **Predict before each step** in the sorting, binary search, Dijkstra, Bellman-Ford, quick sort and merge sort labs: before each step you are asked what happens next (does this pair swap, which half does the search keep, which node is settled next), and your answer is scored before the step is shown.
 
 ![Simulator workspace](docs/assets/simulator-workspace.svg)
 

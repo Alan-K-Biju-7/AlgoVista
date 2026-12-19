@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import usePrediction from '../shared/prediction/usePrediction';
+import PredictionPanel from '../shared/prediction/PredictionPanel';
 
 const card = {
   background: 'var(--bg-card)',
@@ -115,7 +117,19 @@ function SelectionSortVisualizer() {
     }
   };
 
-  const handleStep = () => { if (isRunning || isSorted) return; performStep(); };
+  const prediction = usePrediction('selection-sort');
+  const nextQuestion = () => {
+    const { i: ci, j: cj, minIndex: cMin, values: arr } = stateRef.current;
+    if (ci >= arr.length - 1 || cj >= arr.length) return null;
+    const newMin = arr[cj] < arr[cMin];
+    return {
+      prompt: `Current minimum is ${arr[cMin]} (index ${cMin}). Looking at ${arr[cj]} (index ${cj}): is it the new minimum?`,
+      options: [{ key: 'yes', label: 'Yes, new minimum' }, { key: 'no', label: 'No, keep the old one' }],
+      answer: newMin ? 'yes' : 'no',
+      explain: newMin ? `${arr[cj]} < ${arr[cMin]}.` : `${arr[cj]} is not smaller than ${arr[cMin]}.`,
+    };
+  };
+  const handleStep = () => { if (isRunning || isSorted) return; prediction.guard(nextQuestion(), performStep); };
   const toggleAutoRun = () => { if (isSorted) return; setIsRunning((prev) => !prev); };
 
   useEffect(() => {
@@ -138,9 +152,10 @@ function SelectionSortVisualizer() {
 
         <div style={card}>
           <p style={cardLabel}>Controls</p>
+          <PredictionPanel prediction={prediction} />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
             <button onClick={handleRandomize} disabled={isRunning}>Randomize</button>
-            <button onClick={handleStep} disabled={isRunning || isSorted}>Step</button>
+            <button onClick={handleStep} disabled={isRunning || isSorted || Boolean(prediction.pending)}>Step</button>
             <button onClick={toggleAutoRun} disabled={isSorted}>{isRunning ? 'Pause' : 'Auto run'}</button>
             <button onClick={handleReset} disabled={isRunning}>Reset</button>
           </div>

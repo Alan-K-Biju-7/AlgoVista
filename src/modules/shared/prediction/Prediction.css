@@ -1,0 +1,30 @@
+.predict {
+  border: 1px dashed var(--border-default);
+  border-radius: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  margin: 0 0 1rem;
+  background: var(--bg-panel);
+  font-size: 0.9rem;
+}
+.predict__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; align-items: center; }
+.predict__toggle { display: inline-flex; gap: 0.45rem; align-items: center; font-weight: 600; cursor: pointer; }
+.predict__toggle input { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
+.predict__score { color: var(--text-muted); font-size: 0.82rem; }
+.predict__idle { margin: 0.5rem 0 0; color: var(--text-muted); }
+.predict__question { margin-top: 0.6rem; }
+.predict__prompt { margin: 0 0 0.5rem; font-weight: 600; color: var(--text-primary); }
+.predict__options { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.predict__options button {
+  min-height: 40px;
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.predict__options button:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.predict__skip { margin-top: 0.5rem; background: none; border: 0; color: var(--text-muted); text-decoration: underline; cursor: pointer; padding: 0; }
+.predict__feedback { margin: 0.6rem 0 0; padding-left: 0.6rem; border-left: 3px solid; }
+.predict__feedback.is-right { border-color: var(--green-soft); }
+.predict__feedback.is-wrong { border-color: var(--red-soft); }

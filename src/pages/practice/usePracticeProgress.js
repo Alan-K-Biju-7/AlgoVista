@@ -1,4 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  DEFAULT_EASE,
+  MAX_INTERVAL_DAYS,
+  clampEase,
+  nextSchedule,
+  qualityFromEvidence,
+  targetSecondsFor,
+} from './spacedReview';
 import { useOptionalAuth } from '../../context/AuthContext';
 
 export const PROGRESS_STORAGE_KEY = 'algovista.practice.progress.v1';
@@ -110,6 +118,8 @@ function sanitizeRecords(value) {
         ? record.confidence
         : null,
       lastDurationSeconds: boundedCounter(record.lastDurationSeconds, 86_400),
+      reviewEase: record.reviewEase == null ? null : clampEase(record.reviewEase),
+      reviewIntervalDays: boundedCounter(record.reviewIntervalDays, MAX_INTERVAL_DAYS),
       lastLanguage: String(record.lastLanguage || 'javascript').trim().toLowerCase().slice(0, MAX_LANGUAGE_LENGTH) || 'javascript',
     };
     return acc;
@@ -176,9 +186,12 @@ function mergeRecord(localRecord, serverRecord) {
       explanation,
       lastAttemptAt: newestTimestamp(local.lastAttemptAt, server.lastAttemptAt),
       solvedAt: oldestTimestamp(local.solvedAt, server.solvedAt),
-      nextReviewAt: newestTimestamp(local.nextReviewAt, server.nextReviewAt),
+      nextReviewAt: fresher.nextReviewAt || newestTimestamp(local.nextReviewAt, server.nextReviewAt),
       confidence: fresher.confidence || local.confidence || server.confidence,
       lastDurationSeconds: Math.max(local.lastDurationSeconds, server.lastDurationSeconds),
+      // The schedule belongs to whichever side reviewed most recently.
+      reviewEase: fresher.reviewEase ?? local.reviewEase ?? server.reviewEase,
+      reviewIntervalDays: fresher.reviewEase != null ? fresher.reviewIntervalDays : Math.max(local.reviewIntervalDays, server.reviewIntervalDays),
       lastLanguage: fresher.lastLanguage || local.lastLanguage || server.lastLanguage,
     },
   }).record;
@@ -334,6 +347,8 @@ export function createPracticeSyncPayload(problemId, snapshot) {
       solvedAt: record.solvedAt,
       nextReviewAt: record.nextReviewAt,
       lastDurationSeconds: record.lastDurationSeconds,
+      reviewEase: record.reviewEase ?? null,
+      reviewIntervalDays: record.reviewIntervalDays,
     },
   };
 }
@@ -599,6 +614,28 @@ export function usePracticeProgress() {
   const markSolved = (problemId, metadata = {}) => {
     const current = recordsRef.current[problemId] || {};
     const now = new Date();
+    const durationSeconds = Math.max(0, Number(metadata.durationSeconds) || 0);
+    // Help used in this sitting decides the grade; the record keeps the
+    // all-time maximum for the evidence label.
+    // Review mode hides hints and the solution, so an older record of help
+    // does not count against a review when the caller gives no session data.
+    const isReview = metadata.mode === 'review';
+    const sessionHint = metadata.sessionHintDepth ?? (isReview ? 0 : current.hintDepth || 0);
+    const sessionSolution = metadata.sessionSolutionViewed ?? (isReview ? false : Boolean(current.solutionViewed));
+    const quality = qualityFromEvidence({
+      passed: true,
+      hintDepth: sessionHint,
+      solutionViewed: sessionSolution,
+      durationSeconds,
+      targetSeconds: targetSecondsFor(metadata.difficulty),
+      confidence: current.confidence,
+    });
+    const schedule = nextSchedule(
+      { ease: current.reviewEase ?? DEFAULT_EASE, intervalDays: current.reviewIntervalDays || 0 },
+      quality,
+      now,
+    );
+    const assisted = sessionHint > 0 || sessionSolution;
     commitProblem(problemId, {
       status: 'solved',
       record: {
@@ -607,25 +644,47 @@ export function usePracticeProgress() {
         hintsUsed: current.hintsUsed || 0,
         lastAttemptAt: now.toISOString(),
         solvedAt: current.solvedAt || now.toISOString(),
-        nextReviewAt: new Date(now.getTime() + (current.hintDepth || current.solutionViewed ? 1 : metadata.mode === 'review' ? Math.min(30, 7 * Math.max(1, (current.reviewCount || 0) + 1)) : 3) * 24 * 60 * 60 * 1000).toISOString(),
+        nextReviewAt: schedule.nextReviewAt,
+        reviewEase: schedule.ease,
+        reviewIntervalDays: schedule.intervalDays,
         confidence: current.confidence || null,
         hintDepth: current.hintDepth || 0,
         solutionViewed: Boolean(current.solutionViewed),
-        evidenceLevel: metadata.mode === 'review'
+        // Solved in a timed mock interview with no help: the strongest signal.
+        evidenceLevel: metadata.mode === 'interview' && !assisted
+          ? 'transfer'
+          : metadata.mode === 'review' && !assisted
           ? 'durable'
-          : current.hintDepth || current.solutionViewed
+          : assisted
             ? 'guided'
-            : 'independent',
+            : current.evidenceLevel === 'durable' || current.evidenceLevel === 'transfer'
+              ? current.evidenceLevel
+              : 'independent',
         reviewCount: (current.reviewCount || 0) + (metadata.mode === 'review' ? 1 : 0),
         explanation: current.explanation || '',
-        lastDurationSeconds: Math.max(0, Number(metadata.durationSeconds) || current.lastDurationSeconds || 0),
+        lastDurationSeconds: durationSeconds || current.lastDurationSeconds || 0,
         lastLanguage: metadata.language || current.lastLanguage || 'javascript',
       },
     });
+    return schedule;
   };
 
   const markAttempted = (problemId, metadata = {}) => {
     const status = progressRef.current[problemId] === 'solved' ? 'solved' : 'attempted';
+    if (metadata.reviewLapse) {
+      // A failed review submission: forgotten, so see it again tomorrow.
+      const current = recordsRef.current[problemId] || {};
+      if (!current.nextReviewAt) return;
+      const schedule = nextSchedule(
+        { ease: current.reviewEase ?? DEFAULT_EASE, intervalDays: current.reviewIntervalDays || 0 },
+        1,
+      );
+      commitProblem(problemId, {
+        status,
+        record: { ...current, nextReviewAt: schedule.nextReviewAt, reviewEase: schedule.ease, reviewIntervalDays: schedule.intervalDays },
+      });
+      return;
+    }
     if (metadata.track === false) {
       commitProblem(problemId, { status });
       return;
@@ -701,13 +760,14 @@ export function usePracticeProgress() {
     const explanation = typeof reflection === 'object' ? String(reflection?.explanation || '').trim() : '';
     const normalized = REVIEW_INTERVAL_DAYS[confidence] ? confidence : 'developing';
     const current = recordsRef.current[problemId] || {};
-    const evidenceDays = current.evidenceLevel === 'durable'
-      ? Math.min(30, 7 * Math.max(1, current.reviewCount || 1))
-      : current.evidenceLevel === 'independent'
-        ? 3
-        : 1;
-    const calibrationAdjustment = normalized === 'shaky' ? -1 : normalized === 'confident' ? 1 : 0;
-    const intervalDays = Math.max(1, evidenceDays + calibrationAdjustment);
+    // Self-rating adjusts the evidence-based interval rather than replacing it:
+    // "shaky" pulls the review closer, "confident" pushes it a little out.
+    const baseDays = current.reviewIntervalDays || REVIEW_INTERVAL_DAYS[normalized];
+    const intervalDays = normalized === 'shaky'
+      ? Math.max(1, Math.round(baseDays / 2))
+      : normalized === 'confident'
+        ? Math.min(MAX_INTERVAL_DAYS, Math.round(baseDays * 1.15) || 1)
+        : baseDays;
     const nextReviewAt = new Date(Date.now() + intervalDays * 24 * 60 * 60 * 1000).toISOString();
     commitProblem(problemId, {
       record: {
@@ -719,6 +779,10 @@ export function usePracticeProgress() {
         confidence: normalized,
         explanation,
         nextReviewAt,
+        reviewIntervalDays: intervalDays,
+        reviewEase: normalized === 'shaky'
+          ? clampEase((current.reviewEase ?? DEFAULT_EASE) - 15)
+          : current.reviewEase ?? null,
       },
     });
     return nextReviewAt;
@@ -748,6 +812,8 @@ export function usePracticeProgress() {
     explanation: '',
     confidence: null,
     nextReviewAt: null,
+    reviewEase: null,
+    reviewIntervalDays: 0,
   };
   const isDueForReview = (problemId, now = Date.now()) => {
     const reviewAt = records[problemId]?.nextReviewAt;

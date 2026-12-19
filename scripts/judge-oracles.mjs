@@ -197,7 +197,8 @@ export const ORACLES = {
     }
     return '';
   },
-  'serialize-and-deserialize-binary-tree': (v) => { const root = buildTree(v); if (!root) return 'N'; const out = []; const q = [root]; while (q.length) { const n = q.shift(); if (!n) { out.push('N'); continue; } out.push(String(n.val)); q.push(n.left, n.right); } return out.join(','); },
+  // A round trip rebuilds the same tree: its level order, without trailing nulls.
+  'serialize-and-deserialize-binary-tree': (v) => { const out = [...v]; while (out.length && out[out.length - 1] === null) out.pop(); return out; },
   'cheapest-flights-within-k-stops': (n, flights, src, dst, k) => { let d = Array(n).fill(Infinity); d[src] = 0; for (let i = 0; i <= k; i++) { const nd = [...d]; flights.forEach(([a, b, w]) => { if (d[a] + w < nd[b]) nd[b] = d[a] + w; }); d = nd; } return d[dst] === Infinity ? -1 : d[dst]; },
   'climbing-stairs': (n) => { let a = 1; let b = 1; for (let i = 0; i < n; i++) [a, b] = [b, a + b]; return a; },
   'min-cost-climbing-stairs': (cost) => { const dp = [0, 0]; for (let i = 2; i <= cost.length; i++) dp[i] = Math.min(dp[i - 1] + cost[i - 1], dp[i - 2] + cost[i - 2]); return dp[cost.length]; },

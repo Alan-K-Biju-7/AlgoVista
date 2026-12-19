@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import usePrediction from '../shared/prediction/usePrediction';
+import PredictionPanel from '../shared/prediction/PredictionPanel';
 
 const card = {
   background: 'var(--bg-card)',
@@ -116,10 +118,29 @@ function BinarySearchVisualizer() {
     }
   };
 
+  const prediction = usePrediction('binary-search');
+  const nextQuestion = () => {
+    const { low: l, high: h, target: t } = stateRef.current;
+    if (l > h) return null;
+    const m = Math.floor((l + h) / 2);
+    const v = values[m];
+    return {
+      prompt: `low = ${l}, high = ${h}, so mid = ${m} and A[mid] = ${v}. Target ${t}: what happens?`,
+      options: [
+        { key: 'found', label: 'Found it' },
+        { key: 'right', label: 'Search the right half' },
+        { key: 'left', label: 'Search the left half' },
+      ],
+      answer: v === t ? 'found' : v < t ? 'right' : 'left',
+      explain: v === t ? '' : v < t ? `${v} < ${t}: everything left of mid is too small.` : `${v} > ${t}: everything right of mid is too big.`,
+    };
+  };
   const handleStep = () => {
     if (!isPrepared || isRunning) return;
-    const { low: l, high: h, target: t } = stateRef.current;
-    doStep(l, h, t);
+    prediction.guard(nextQuestion(), () => {
+      const { low: l, high: h, target: t } = stateRef.current;
+      doStep(l, h, t);
+    });
   };
 
   const toggleAutoRun = () => {
@@ -157,6 +178,7 @@ function BinarySearchVisualizer() {
 
         <div style={card}>
           <p style={cardLabel}>Controls</p>
+          <PredictionPanel prediction={prediction} />
 
           <div style={{ marginBottom: '0.85rem' }}>
             <label style={{ fontSize: '0.7rem', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: '0.35rem', display: 'block' }}>
@@ -173,7 +195,7 @@ function BinarySearchVisualizer() {
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
             <button onClick={handlePrepare} disabled={isRunning}>Prepare</button>
-            <button onClick={handleStep} disabled={!isPrepared || isRunning || foundIndex !== null || notFound}>Step</button>
+            <button onClick={handleStep} disabled={!isPrepared || isRunning || foundIndex !== null || notFound || Boolean(prediction.pending)}>Step</button>
             <button onClick={toggleAutoRun} disabled={!isPrepared || foundIndex !== null || notFound}>
               {isRunning ? 'Pause' : 'Auto run'}
             </button>

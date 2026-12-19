@@ -27,7 +27,37 @@ function pythonExample(names, example) {
   return line.length <= 160 ? line : '';
 }
 
+// Problems judged through an object harness (see public/judgeCore.js) need
+// their own starter: real nodes, or two functions that run separately.
+function harnessStarter(solution, language) {
+  const py = language === 'python';
+  if (language !== 'javascript' && !py) return null;
+  if (/function\s+encode\s*\(/.test(solution) && /function\s+decode\s*\(/.test(solution)) {
+    return py
+      ? 'def encode(strs):\n    # Return one string that holds every string in strs\n    pass\n\n\ndef decode(s):\n    # Runs separately: rebuild the list from s alone\n    pass'
+      : 'function encode(strs) {\n  // Return one string that holds every string in strs\n}\n\nfunction decode(str) {\n  // Runs separately: rebuild the list from str alone\n}';
+  }
+  if (/function\s+serialize\s*\(/.test(solution)) {
+    return py
+      ? '# class TreeNode: val, left, right  (provided)\n\ndef serialize(root):\n    # Return a string that describes the whole tree\n    pass\n\n\ndef deserialize(data):\n    # Runs separately: rebuild the tree from data alone\n    pass'
+      : '// class TreeNode { val; left; right } is provided\n\nfunction serialize(root) {\n  // Return a string that describes the whole tree\n}\n\nfunction deserialize(data) {\n  // Runs separately: rebuild the tree from data alone\n}';
+  }
+  if (/function\s+solve\s*\(\s*head\s*\)/.test(solution) && /\.random\b/.test(solution)) {
+    return py
+      ? '# class Node: val, next, random  (provided: Node(val, next=None, random=None))\n\ndef solve(head):\n    # Return the head of a deep copy\n    pass'
+      : '// class Node { val; next; random } is provided: new Node(val, next, random)\n\nfunction solve(head) {\n  // Return the head of a deep copy\n}';
+  }
+  if (/function\s+solve\s*\(\s*node\s*\)/.test(solution) && /\.neighbors\b/.test(solution)) {
+    return py
+      ? '# class Node: val, neighbors  (provided: Node(val, neighbors=None))\n\ndef solve(node):\n    # Return the copy of node (and of every node it reaches)\n    pass'
+      : '// class Node { val; neighbors } is provided: new Node(val, neighbors = [])\n\nfunction solve(node) {\n  // Return the copy of node (and of every node it reaches)\n}';
+  }
+  return null;
+}
+
 export function buildStarterCode(solution = '', language = 'javascript', example = null) {
+  const special = harnessStarter(solution, language);
+  if (special) return special;
   const params = getJavascriptParams(solution);
   const names = params ? params.split(',').map((name) => name.trim()).filter(Boolean) : [];
   const joined = names.join(', ');

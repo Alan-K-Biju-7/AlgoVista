@@ -72,6 +72,8 @@ function mapPractice(row) {
     solvedAt: asIso(row.solved_at),
     nextReviewAt: asIso(row.next_review_at),
     lastDurationSeconds: Number(row.last_duration_seconds),
+    reviewEase: row.review_ease == null ? null : Number(row.review_ease),
+    reviewIntervalDays: Number(row.review_interval_days ?? 0),
     createdAt: asIso(row.created_at),
     updatedAt: asIso(row.updated_at),
   };
@@ -375,10 +377,11 @@ class PostgresStorageAdapter {
           (user_id, problem_id, language, status, attempts, passes, hints_used,
            hint_depth, solution_viewed, bookmarked, evidence_level, last_verdict,
            review_count, explanation, confidence, last_attempt_at, solved_at,
-           next_review_at, last_duration_seconds, created_at, updated_at)
+           next_review_at, last_duration_seconds, created_at, updated_at,
+           review_ease, review_interval_days)
          VALUES (
            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
-           $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
+           $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23
          )
          ON CONFLICT (user_id, problem_id, language) DO UPDATE SET
            status = EXCLUDED.status,
@@ -397,6 +400,8 @@ class PostgresStorageAdapter {
            solved_at = EXCLUDED.solved_at,
            next_review_at = EXCLUDED.next_review_at,
            last_duration_seconds = EXCLUDED.last_duration_seconds,
+           review_ease = EXCLUDED.review_ease,
+           review_interval_days = EXCLUDED.review_interval_days,
            updated_at = EXCLUDED.updated_at
          RETURNING *`,
         [
@@ -421,6 +426,8 @@ class PostgresStorageAdapter {
           progress.lastDurationSeconds,
           progress.createdAt,
           progress.updatedAt,
+          progress.reviewEase ?? null,
+          progress.reviewIntervalDays ?? 0,
         ]
       );
       return mapPractice(result.rows[0]);

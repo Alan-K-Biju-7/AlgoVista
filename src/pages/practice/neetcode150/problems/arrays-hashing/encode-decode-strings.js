@@ -8,9 +8,10 @@ export default {
   viz: 'array-pointers',
   concept: 'arrays-hashing',
   description:
-    'Encode a list of strings into one string and decode it back safely.',
+    'Write encode(strs), which turns a list of strings into one string, and decode(str), which turns that string back into the original list. Strings may contain any character, including your separator. The two functions run in separate programs, so only the encoded string can carry the data.',
   examples: [
-    { input: '["neet","code","love"]', output: 'round-trips correctly' },
+    { input: 'strs = ["neet","code","love"]', output: 'decode(encode(strs)) = ["neet","code","love"]' },
+    { input: 'strs = ["#","4#",""]', output: 'decode(encode(strs)) = ["#","4#",""]' },
   ],
   testCases: [
     { input: [['neet','code','love']], expected: ['neet','code','love'] },
@@ -36,8 +37,5 @@ function decode(str) {
     i += len;
   }
   return out;
-}
-function solve(strs) {
-  return decode(encode(strs));
 }`,
 };

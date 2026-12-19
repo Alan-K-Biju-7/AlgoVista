@@ -8,6 +8,7 @@ const navLinks = [
   { to: '/dsa-beginners', label: 'DSA Path'  },
   { to: '/coach',         label: 'AI Coach', requiresAuth: true },
   { to: '/practice',      label: 'Practice'  },
+  { to: '/train',         label: 'Train'     },
   { to: '/simulator',     label: 'Simulator' },
   { to: '/concepts',      label: 'Concepts'  },
   { to: '/about',         label: 'About'     },
@@ -142,7 +143,7 @@ export default function MainLayout({ children }) {
           </span>
         </div>
         <div className="app-footer__links">
-          {[{ to: '/dsa-beginners', l: 'DSA Path' }, { to: '/coach', l: 'AI Coach' }, { to: '/practice', l: 'Practice' }, { to: '/simulator', l: 'Simulator' }].map(({ to, l }) => (
+          {[{ to: '/dsa-beginners', l: 'DSA Path' }, { to: '/coach', l: 'AI Coach' }, { to: '/practice', l: 'Practice' }, { to: '/train', l: 'Train' }, { to: '/simulator', l: 'Simulator' }].map(({ to, l }) => (
             <Link key={to} to={to}>{l}</Link>
           ))}
         </div>

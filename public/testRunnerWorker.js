@@ -25,6 +25,10 @@ const nativeArrayMap = Function.call.bind(Array.prototype.map);
 const nativeArrayEvery = Function.call.bind(Array.prototype.every);
 const nativeArrayFilter = Function.call.bind(Array.prototype.filter);
 const nativeArrayForEach = Function.call.bind(Array.prototype.forEach);
+const nativeArrayJoin = Function.call.bind(Array.prototype.join);
+const nativeArrayConcat = Function.call.bind(Array.prototype.concat);
+const nativeReflectApply = Reflect.apply;
+const nativeReflectConstruct = Reflect.construct;
 const nativeJsonParse = JSON.parse.bind(JSON);
 const nativeJsonStringify = JSON.stringify.bind(JSON);
 const nativeObjectIs = Object.is.bind(Object);
@@ -321,15 +325,45 @@ function format(value) {
     : text;
 }
 
-function execute(code, testCases, { compareSpec, inPlaceArg, collectOutputs, tracer }, onCaseStart = () => {}) {
+function execute(code, testCases, { compareSpec, inPlaceArg, collectOutputs, tracer, harness }, onCaseStart = () => {}) {
   if (!isolationReady) {
     return [{ passed: false, kind: 'runner-unavailable', error: 'The browser could not establish the isolated runner boundary.', input: '', expected: '', got: '' }];
   }
   if (/\b(?:import|export)\b/.test(code)) {
     return [{ passed: false, kind: 'unsupported-runtime-api', error: 'Module loading is disabled in the isolated practice runner.', input: '', expected: '', got: '' }];
   }
-  let fn;
-  try {
+  // Object-harness problems: each call evaluates the program afresh with the
+  // harness's constructors (Node, TreeNode) in scope, so encode/decode or
+  // serialize/deserialize cannot pass data through shared variables.
+  const harnessNames = harness ? judge.harnessFunctions[harness] : null;
+  const instantiate = harnessNames ? (bindings) => {
+    const bindingNames = nativeObjectKeys(bindings);
+    const hooks = tracer ? tracer.hooks : null;
+    const exported = nativeArrayJoin(nativeArrayMap(harnessNames, (name) => `${name}: typeof ${name} !== 'undefined' ? ${name} : undefined`), ', ');
+    const factory = nativeReflectConstruct(NativeFunction, nativeArrayConcat(
+      ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', '__avStep', '__avEnter', '__avRet', '__avLeave'],
+      bindingNames,
+      [`"use strict"; return (function () {\n${code}\nreturn { ${exported} };\n})();`],
+    ));
+    return nativeReflectApply(factory, undefined, nativeArrayConcat(
+      [undefined, undefined, undefined, undefined,
+        hooks ? hooks.step : undefined,
+        hooks ? hooks.enter : undefined,
+        hooks ? hooks.ret : undefined,
+        hooks ? hooks.leave : undefined],
+      nativeArrayMap(bindingNames, (name) => bindings[name]),
+    ));
+  } : null;
+  if (instantiate) {
+    try {
+      new NativeFunction(`"use strict"; return (function () {\n${code}\n});`);
+    } catch (error) {
+      return [{ passed: false, kind: 'syntax', error: `Syntax error: ${error.message}`, input: '', expected: '', got: '' }];
+    }
+  }
+
+  let fn = null;
+  if (!instantiate) try {
     const resolver = nativeArrayMap(
       candidateNames(code),
       (name) => `typeof ${name} !== 'undefined' ? ${name} :`
@@ -353,7 +387,7 @@ function execute(code, testCases, { compareSpec, inPlaceArg, collectOutputs, tra
   } catch (error) {
     return [{ passed: false, kind: 'syntax', error: `Syntax error: ${error.message}`, input: '', expected: '', got: '' }];
   }
-  if (!fn) {
+  if (!fn && !instantiate) {
     return [{ passed: false, kind: 'runtime', error: 'Could not find a function to test. Define function solve(...) for this practice problem.', input: '', expected: '', got: '' }];
   }
 
@@ -369,7 +403,9 @@ function execute(code, testCases, { compareSpec, inPlaceArg, collectOutputs, tra
       if (tracer) tracer.start();
       let returned;
       try {
-        returned = fn(...inputCopy);
+        returned = instantiate
+          ? judge.runHarness(harness, inputCopy, instantiate)
+          : fn(...inputCopy);
       } finally {
         if (tracer) tracer.stop();
       }
@@ -437,6 +473,7 @@ const handleMessage = (event) => {
     compareSpec: request.compare ?? 'exact',
     inPlaceArg: Number.isInteger(request.inPlaceArg) ? request.inPlaceArg : null,
     collectOutputs: request.collectOutputs === true,
+    harness: typeof request.harness === 'string' && judge.harnessNames.includes(request.harness) ? request.harness : null,
     tracer: request.trace ? createTracer(Math.min(Number(request.maxSteps) || 4000, 20000)) : null,
   };
   const results = execute(nativeString(request.code || ''), testCases, options, (activeCase) => {

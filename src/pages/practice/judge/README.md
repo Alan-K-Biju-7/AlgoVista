@@ -74,3 +74,16 @@ order does not matter, and that known quadratic solutions fail the speed test.
   from O(log n) (e.g. linear scan vs binary search).
 - Hidden tests run in the learner's browser, so a determined learner can read
   them. They exist for learning, not for contests.
+
+## Object harnesses
+
+Four problems cannot be judged by comparing plain return values, because copying the input or sharing a variable would pass. Their spec sets `harness`, which is written into the suite JSON and passed to both workers:
+
+| Harness | Problem | Learner gets | Checked |
+| --- | --- | --- | --- |
+| `randomList` | Copy List With Random Pointer | the head `Node(val, next, random)` | no original node is returned or pointed to; read back as `[val, randomIndex]` pairs |
+| `graph` | Clone Graph | node 1 as `Node(val, neighbors)` | no original node is reachable; read back as an adjacency list |
+| `stringCodec` | Encode and Decode Strings | `encode(strs)` and `decode(str)` | `encode` must return a string; `decode` runs in a fresh copy of the program |
+| `treeCodec` | Serialize and Deserialize Binary Tree | `serialize(root)` and `deserialize(data)` with `TreeNode` | `serialize` must return a string; `deserialize` runs in a fresh copy; the tree is read back in level order |
+
+The JavaScript harness lives in `public/judgeCore.js` (`runHarness`) and is used by the browser worker, the test generator and the checker. The Python harness is the `_Session` class in `public/pythonRunnerWorker.js`; `npm run judge:verify-python` runs that same code under CPython. `verify-judge-tests.mjs` runs cheating programs (return the original, share a variable between encode and decode, and so on) through the harness and fails if any passes.

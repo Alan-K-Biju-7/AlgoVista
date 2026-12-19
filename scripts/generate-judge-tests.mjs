@@ -39,7 +39,18 @@ function seedFor(id, salt = 0) {
 }
 
 function compileReference(problem) {
-  const context = vm.createContext({ console, Map, Set, Math, JSON, Array, Object, Number, String, Infinity, BigInt });
+  const globals = { console, Map, Set, Math, JSON, Array, Object, Number, String, Infinity, BigInt };
+  if (problem.harness) {
+    // Evaluate the reference afresh for every call, exactly as the browser
+    // worker does, so encode/decode really run in separate programs.
+    const names = judge.harnessFunctions[problem.harness];
+    const instantiate = (bindings) => vm.runInContext(
+      `(function () {\n${problem.solution}\nreturn { ${names.map((n) => `${n}: typeof ${n} !== 'undefined' ? ${n} : undefined`).join(', ')} };\n})()`,
+      vm.createContext({ ...globals, ...bindings }),
+    );
+    return (input) => judge.runHarness(problem.harness, structuredClone(input), instantiate);
+  }
+  const context = vm.createContext(globals);
   const fn = vm.runInContext(`${problem.solution}\n;typeof solve === 'function' ? solve : null`, context);
   if (!fn) throw new Error(`${problem.id}: reference solution has no solve()`);
   return (input) => {
@@ -77,7 +88,7 @@ async function main() {
     for (const problem of problems) {
       const spec = JUDGE_SPECS[problem.id];
       if (!spec) { problems_without_spec.push(problem.id); continue; }
-      const problemWithMeta = { ...problem, inPlaceArg: spec.inPlaceArg };
+      const problemWithMeta = { ...problem, inPlaceArg: spec.inPlaceArg, harness: spec.harness };
       const reference = compileReference(problemWithMeta);
       const compareSpec = spec.compare || 'exact';
 
@@ -143,6 +154,7 @@ async function main() {
           id: problem.id,
           compare: compareSpec,
           ...(Number.isInteger(spec.inPlaceArg) ? { inPlaceArg: spec.inPlaceArg } : {}),
+          ...(spec.harness ? { harness: spec.harness } : {}),
           visible,
           hidden,
           performance,

@@ -185,6 +185,8 @@ function publicPractice(entry) {
     solvedAt: entry.solvedAt,
     nextReviewAt: entry.nextReviewAt,
     lastDurationSeconds: entry.lastDurationSeconds,
+    reviewEase: entry.reviewEase ?? null,
+    reviewIntervalDays: entry.reviewIntervalDays ?? 0,
     updatedAt: entry.updatedAt,
   };
 }
@@ -590,6 +592,15 @@ class StorageRepository {
         'lastDurationSeconds',
         0,
         86_400
+      ),
+      reviewEase: own(input, 'reviewEase')
+        ? (input.reviewEase === null ? null : integerInRange(input.reviewEase, 'reviewEase', 130, 300))
+        : current?.reviewEase ?? null,
+      reviewIntervalDays: integerInRange(
+        own(input, 'reviewIntervalDays') ? input.reviewIntervalDays : current?.reviewIntervalDays || 0,
+        'reviewIntervalDays',
+        0,
+        365
       ),
       createdAt: current?.createdAt || timestamp,
       updatedAt: timestamp,

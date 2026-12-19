@@ -196,20 +196,36 @@ def solve(values):
     gain(build_tree(values))
     return best`),
 
-  'serialize-and-deserialize-binary-tree': tree(String.raw`
+  'serialize-and-deserialize-binary-tree': String.raw`# class TreeNode: val, left, right  (provided)
+
 def serialize(root):
-    out, queue = [], deque([root])
-    while queue:
-        node = queue.popleft()
+    out, stack = [], [root]
+    while stack:
+        node = stack.pop()
         if node is None:
             out.append("N")
         else:
             out.append(str(node.val))
-            queue.extend([node.left, node.right])
+            stack.extend([node.right, node.left])
     return ",".join(out)
 
-def solve(values):
-    return serialize(build_tree(values))`),
+
+def deserialize(data):
+    values = iter(data.split(","))
+
+    def read():
+        value = next(values)
+        return None if value == "N" else TreeNode(int(value))
+
+    root = read()
+    slots = [(root, "right"), (root, "left")] if root else []
+    while slots:
+        parent, side = slots.pop()
+        child = read()
+        setattr(parent, side, child)
+        if child:
+            slots.extend([(child, "right"), (child, "left")])
+    return root`,
 
   'implement-trie-prefix-tree': String.raw`class Trie:
     def __init__(self):
@@ -535,34 +551,22 @@ def solve(operations):
                         stack.append((ny, nx))
     return islands`,
 
-  'clone-graph': String.raw`class Node:
-    def __init__(self, val):
-        self.val, self.neighbors = val, []
+  'clone-graph': String.raw`# class Node: val, neighbors  (provided)
+from collections import deque
 
-def solve(adjList):
-    if not adjList:
-        return []
-    nodes = [Node(i + 1) for i in range(len(adjList))]
-    for node, neighbors in zip(nodes, adjList):
-        node.neighbors = [nodes[n - 1] for n in neighbors]
-
-    copies = {}
-    def clone(node):
-        if node in copies:
-            return copies[node]
-        copy = copies[node] = Node(node.val)
-        copy.neighbors = [clone(n) for n in node.neighbors]
-        return copy
-    start = clone(nodes[0])
-
-    by_value = {}
-    stack = [start]
-    while stack:
-        node = stack.pop()
-        if node.val not in by_value:
-            by_value[node.val] = node
-            stack.extend(node.neighbors)
-    return [[n.val for n in by_value[i + 1].neighbors] if i + 1 in by_value else [] for i in range(len(adjList))]`,
+def solve(node):
+    if node is None:
+        return None
+    copies = {node: Node(node.val)}
+    queue = deque([node])
+    while queue:
+        current = queue.popleft()
+        for neighbor in current.neighbors:
+            if neighbor not in copies:
+                copies[neighbor] = Node(neighbor.val)
+                queue.append(neighbor)
+            copies[current].neighbors.append(copies[neighbor])
+    return copies[node]`,
 
   'max-area-of-island': String.raw`def solve(grid):
     rows, cols = len(grid), len(grid[0])

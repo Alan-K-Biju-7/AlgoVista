@@ -1,3 +1,5 @@
+import { reviewPriority } from './spacedReview';
+
 export function getAllPracticeProblems(allProblems) {
   return Object.values(allProblems).flatMap((topic) => topic.problems || []);
 }
@@ -97,7 +99,9 @@ export function getReviewQueue(
   getStatus,
   isBookmarked = () => false,
   limit = 5,
-  isDueForReview = () => false
+  isDueForReview = () => false,
+  getRecord = null,
+  now = Date.now()
 ) {
   const all = getAllPracticeProblems(allProblems);
 
@@ -106,6 +110,10 @@ export function getReviewQueue(
     .sort((a, b) => {
       const dueDiff = (isDueForReview(a.id) ? 0 : 1) - (isDueForReview(b.id) ? 0 : 1);
       if (dueDiff !== 0) return dueDiff;
+      if (getRecord && isDueForReview(a.id)) {
+        const priorityDiff = reviewPriority(getRecord(b.id), now) - reviewPriority(getRecord(a.id), now);
+        if (priorityDiff) return priorityDiff;
+      }
       const aBookmarked = isBookmarked(a.id) ? 0 : 1;
       const bBookmarked = isBookmarked(b.id) ? 0 : 1;
       if (aBookmarked !== bBookmarked) return aBookmarked - bBookmarked;

@@ -162,6 +162,17 @@ const POSTGRES_MIGRATIONS = Object.freeze([
       'CREATE INDEX IF NOT EXISTS algovista_coaching_user_created_idx ON algovista_coaching_events (user_id, created_at DESC)',
     ]),
   }),
+  Object.freeze({
+    version: 5,
+    name: 'spaced-review-schedule',
+    statements: Object.freeze([
+      `ALTER TABLE algovista_practice_progress
+        ADD COLUMN IF NOT EXISTS review_ease SMALLINT
+          CONSTRAINT algovista_practice_review_ease CHECK (review_ease IS NULL OR review_ease BETWEEN 130 AND 300),
+        ADD COLUMN IF NOT EXISTS review_interval_days SMALLINT NOT NULL DEFAULT 0
+          CONSTRAINT algovista_practice_review_interval CHECK (review_interval_days BETWEEN 0 AND 365)`,
+    ]),
+  }),
 ]);
 
 async function runPostgresMigrations(client) {

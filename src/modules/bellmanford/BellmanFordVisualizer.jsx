@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import usePrediction from '../shared/prediction/usePrediction';
+import PredictionPanel from '../shared/prediction/PredictionPanel';
 import BellmanFordCanvas from './BellmanFordCanvas';
 import BellmanFordControls from './BellmanFordControls';
 import BellmanFordDistPanel from './BellmanFordDistPanel';
@@ -46,6 +48,20 @@ export default function BellmanFordVisualizer() {
   const steps = useMemo(() => generateBellmanFordSteps(nodes, edges, source), [nodes, edges, source]);
   const safeStepIdx = Math.min(stepIdx, Math.max(steps.length - 1, 0));
   const currentStep = steps[safeStepIdx] || null;
+  const prediction = usePrediction('bellman-ford');
+  const nextQuestion = () => {
+    const next = steps[safeStepIdx + 1];
+    if (!next || !['relax', 'no_relax'].includes(next.phase)) return null;
+    const edge = edges.find((e) => e.id === next.activeEdge);
+    if (!edge || !Number.isFinite(next.dist[edge.from])) return null;
+    const fmt = (d) => (Number.isFinite(d) ? d : '∞');
+    return {
+      prompt: `Round ${next.iteration}: edge ${edge.from} → ${edge.to} (weight ${edge.weight}). dist[${edge.from}] = ${fmt(next.dist[edge.from])}, dist[${edge.to}] = ${fmt(next.dist[edge.to])}. Does it relax?`,
+      options: [{ key: 'relax', label: 'Yes, update' }, { key: 'no_relax', label: 'No change' }],
+      answer: next.phase,
+      explain: `${next.dist[edge.from]} + ${edge.weight} = ${next.dist[edge.from] + edge.weight}.`,
+    };
+  };
   const totalIterations = Math.max(nodes.length - 1, 0);
 
   useEffect(() => {
@@ -167,6 +183,7 @@ export default function BellmanFordVisualizer() {
           {edgeMessage ? <p role="status" style={edgeMessageStyle}>{edgeMessage}</p> : null}
         </div>
 
+        <PredictionPanel prediction={prediction} />
         <BellmanFordControls
           isPlaying={isPlaying}
           onPlayPause={() => {
@@ -175,7 +192,7 @@ export default function BellmanFordVisualizer() {
           }}
           onStep={() => {
             setIsPlaying(false);
-            setStepIdx((prev) => Math.min(prev + 1, steps.length - 1));
+            prediction.guard(nextQuestion(), () => setStepIdx((prev) => Math.min(prev + 1, steps.length - 1)));
           }}
           onReset={() => {
             setIsPlaying(false);

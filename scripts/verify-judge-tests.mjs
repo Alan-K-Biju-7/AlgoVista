@@ -38,6 +38,41 @@ const KNOWN_WRONG = {
   'validate-binary-search-tree': (v) => v.every((x, i) => i === 0 || x == null || (i % 2 === 1 ? x < v[Math.floor((i - 1) / 2)] : x > v[Math.floor((i - 1) / 2)])),
 };
 
+// Programs that try to pass an object-harness problem without solving it.
+const HARNESS_CHEATS = {
+  randomList: [
+    ['return the original head', 'function solve(head) { return head; }'],
+    ['copy next but keep original random pointers', 'function solve(head) { const m = new Map(); for (let n = head; n; n = n.next) m.set(n, new Node(n.val)); for (let n = head; n; n = n.next) { m.get(n).next = n.next ? m.get(n.next) : null; m.get(n).random = n.random; } return head ? m.get(head) : null; }'],
+  ],
+  graph: [
+    ['return the original node', 'function solve(node) { return node; }'],
+    ['copy only the first node', 'function solve(node) { return node ? new Node(node.val, node.neighbors) : null; }'],
+  ],
+  stringCodec: [
+    ['pass the list through a shared variable', 'let saved; function encode(strs) { saved = strs; return ""; } function decode() { return saved; }'],
+    ['join with a separator', 'function encode(strs) { return strs.join("#"); } function decode(s) { return s.split("#"); }'],
+  ],
+  treeCodec: [
+    ['pass the tree through a shared variable', 'let saved; function serialize(root) { saved = root; return ""; } function deserialize() { return saved; }'],
+    ['values only, no structure', 'function serialize(root) { const out = []; const q = [root]; while (q.length) { const n = q.shift(); if (n) { out.push(n.val); q.push(n.left, n.right); } } return out.join(","); } function deserialize(s) { if (!s) return null; const v = s.split(",").map(Number); const root = new TreeNode(v[0]); let cur = root; for (const x of v.slice(1)) { cur.right = new TreeNode(x); cur = cur.right; } return root; }'],
+  ],
+};
+
+function passesEvery(suite, cases, program) {
+  const names = judge.harnessFunctions[suite.harness];
+  const instantiate = (bindings) => vm.runInNewContext(
+    `(function () {\n${program}\nreturn { ${names.map((n) => `${n}: typeof ${n} !== 'undefined' ? ${n} : undefined`).join(', ')} };\n})()`,
+    { Map, Set, Math, JSON, Array, Object, Number, String, ...bindings },
+  );
+  return cases.every((c) => {
+    try {
+      return judge.compare(judge.runHarness(suite.harness, structuredClone(c.input), instantiate), c.expected, suite.compare, c.input);
+    } catch {
+      return false;
+    }
+  });
+}
+
 const shuffle = (list) => [...list].reverse();
 const problems = fs.readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')));
 const issues = [];
@@ -59,9 +94,16 @@ for (const suite of problems) {
       }
     }
   }
+  if (suite.harness) {
+    // Object-harness problems: run cheating programs through the same harness
+    // the browser uses. Each must fail at least one test.
+    for (const [label, program] of HARNESS_CHEATS[suite.harness] || []) {
+      if (passesEvery(suite, cases, program)) issues.push(`${suite.id}: a cheating program (${label}) passes every test`);
+    }
+  }
   const constant = cases[0].expected;
   if (cases.every((c) => judge.compare(constant, c.expected, suite.compare, c.input))) issues.push(`${suite.id}: a constant answer passes every test`);
-  if (cases.every((c) => judge.compare(structuredClone(c.input[0]), c.expected, suite.compare, c.input))) issues.push(`${suite.id}: echoing the first argument passes every test`);
+  if (!suite.harness && cases.every((c) => judge.compare(structuredClone(c.input[0]), c.expected, suite.compare, c.input))) issues.push(`${suite.id}: echoing the first argument passes every test`);
   if (KNOWN_WRONG[suite.id] && cases.every((c) => judge.compare(KNOWN_WRONG[suite.id](...structuredClone(c.input)), c.expected, suite.compare, c.input))) {
     issues.push(`${suite.id}: a known-wrong solution passes every test`);
   }
@@ -107,8 +149,7 @@ try {
 }
 
 console.log(`${problems.length} suites, ${oracleChecks} answers confirmed by an oracle (${skipped} too large for brute force), ${Object.keys(KNOWN_SLOW).length} speed tests checked against slow solutions.`);
-const expectedGaps = new Set(['copy-list-with-random-pointer', 'clone-graph', 'encode-decode-strings', 'serialize-and-deserialize-binary-tree']);
-const real = issues.filter((i) => !(expectedGaps.has(i.split(':')[0]) && i.includes('echoing')));
+const real = issues;
 if (real.length) {
   console.error(`\n${real.length} issue(s):\n  ${real.join('\n  ')}`);
   process.exitCode = 1;

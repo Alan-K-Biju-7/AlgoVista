@@ -8,14 +8,14 @@ export default {
   viz: 'tree',
   concept: 'trees',
   description:
-    'Design an algorithm to serialize a binary tree to a string and deserialize it back to the same tree.',
+    'Write serialize(root), which turns a binary tree into a string, and deserialize(data), which rebuilds exactly the same tree from that string. Any string format works. The two functions run in separate programs, so only the string can carry the tree. Trees are shown in level order.',
   examples: [
-    { input: 'root = [1,2,3,null,null,4,5]', output: '"1,2,3,N,N,4,5,N,N,N,N"' },
-    { input: 'root = []', output: '"N"' },
+    { input: 'root = [1,2,3,null,null,4,5]', output: 'deserialize(serialize(root)) = [1,2,3,null,null,4,5]' },
+    { input: 'root = []', output: 'deserialize(serialize(root)) = []' },
   ],
   testCases: [
-    { input: [[1,2,3,null,null,4,5]], expected: '1,2,3,N,N,4,5,N,N,N,N' },
-    { input: [[]], expected: 'N' },
+    { input: [[1,2,3,null,null,4,5]], expected: [1,2,3,null,null,4,5] },
+    { input: [[]], expected: [] },
   ],
   hints: [
     'A traversal order plus null markers is enough to preserve tree structure.',
@@ -24,35 +24,33 @@ export default {
   ],
   pattern_explanation:
     'Serialization works by recording both node values and missing-child positions, so deserialization can rebuild the exact original structure.',
-  solution: `function solve(values) {
-  if (!values.length || values[0] == null) return 'N';
-
-  const nodes = values.map((val) =>
-    val == null ? null : { val, left: null, right: null }
-  );
-
-  let childIndex = 1;
-  for (const node of nodes) {
-    if (!node) continue;
-    if (childIndex < nodes.length) node.left = nodes[childIndex++];
-    if (childIndex < nodes.length) node.right = nodes[childIndex++];
-  }
-
+  solution: `// class TreeNode { val; left; right } is provided: new TreeNode(val, left, right)
+function serialize(root) {
   const out = [];
-  const queue = [nodes[0]];
-
-  while (queue.length) {
-    const node = queue.shift();
-    if (!node) {
-      out.push('N');
-      continue;
-    }
-
+  const stack = [root];
+  while (stack.length) {
+    const node = stack.pop();
+    if (!node) { out.push('N'); continue; }
     out.push(String(node.val));
-    queue.push(node.left);
-    queue.push(node.right);
+    stack.push(node.right, node.left);
   }
-
   return out.join(',');
+}
+
+function deserialize(data) {
+  const values = data.split(',');
+  let i = 0;
+  // Pre-order with null markers, rebuilt with an explicit stack of
+  // "fill this side next" slots so deep trees do not overflow recursion.
+  const read = () => (values[i] === 'N' ? (i++, null) : new TreeNode(Number(values[i++])));
+  const root = read();
+  const slots = root ? [[root, 'right'], [root, 'left']] : [];
+  while (slots.length) {
+    const [parent, side] = slots.pop();
+    const child = read();
+    parent[side] = child;
+    if (child) slots.push([child, 'right'], [child, 'left']);
+  }
+  return root;
 }`,
 };

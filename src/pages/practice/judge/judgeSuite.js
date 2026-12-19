@@ -19,6 +19,7 @@ export function judgeOptions(suite) {
   return {
     compare: suite?.compare || 'exact',
     inPlaceArg: Number.isInteger(suite?.inPlaceArg) ? suite.inPlaceArg : null,
+    harness: typeof suite?.harness === 'string' ? suite.harness : null,
   };
 }
 

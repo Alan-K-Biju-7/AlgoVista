@@ -1,3 +1,5 @@
+import judge from '../../../../public/judgeCore.js';
+import { JUDGE_SPECS } from '../judge/specs';
 import {
   NEETCODE150,
   NEETCODE_TOPICS,
@@ -7,6 +9,24 @@ import {
   isNeetcode150,
 } from './index';
 import { evaluateTrustedReferenceSolution } from '../../../test-support/trustedSolutionEvaluator';
+
+// Problems with an object harness (real nodes, or encode/decode run
+// separately) are evaluated the same way the browser worker does.
+function evaluateWithHarness(solution, testCases, harness) {
+  const names = judge.harnessFunctions[harness];
+  const instantiate = (bindings) => new Function(
+    ...Object.keys(bindings),
+    `"use strict"; return (function () {\n${solution}\nreturn { ${names.map((n) => `${n}: typeof ${n} !== 'undefined' ? ${n} : undefined`).join(', ')} };\n})();`,
+  )(...Object.values(bindings));
+  return testCases.map((testCase) => {
+    try {
+      const got = judge.runHarness(harness, structuredClone(testCase.input), instantiate);
+      return { passed: judge.compare(got, testCase.expected, 'exact'), input: testCase.input, expected: testCase.expected, got };
+    } catch (error) {
+      return { passed: false, input: testCase.input, expected: testCase.expected, error: error.message };
+    }
+  });
+}
 
 describe('NeetCode 150 problem bank', () => {
   test('ships exactly 150 uniquely identified problems across configured topics', () => {
@@ -48,7 +68,10 @@ describe('NeetCode 150 problem bank', () => {
     const failures = [];
 
     for (const problem of NEETCODE150) {
-      const results = evaluateTrustedReferenceSolution(problem.solution, problem.testCases);
+      const harness = JUDGE_SPECS[problem.id]?.harness;
+      const results = harness
+        ? evaluateWithHarness(problem.solution, problem.testCases, harness)
+        : evaluateTrustedReferenceSolution(problem.solution, problem.testCases);
       results.forEach((result, caseIndex) => {
         if (!result.passed) {
           failures.push({

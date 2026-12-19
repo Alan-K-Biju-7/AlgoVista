@@ -92,6 +92,7 @@ export default {
     perf: { n: 300 },
   },
   'clone-graph': {
+    harness: 'graph',
     gen(R, n) {
       // Connected undirected graph on nodes 1..size (a random tree plus extra edges).
       const size = R.int(1, Math.max(1, Math.min(n, 10)));

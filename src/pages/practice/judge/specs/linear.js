@@ -73,6 +73,7 @@ export default {
     perf: false,
   },
   'encode-decode-strings': {
+    harness: 'stringCodec',
     gen(R, n) { return [R.array(n, () => R.string(R.int(0, 6), 'ab#:,;/9 '))]; },
     edges: [[[]], [['']], [['#', '4#', '##']]],
     perf: { n: 5000 },

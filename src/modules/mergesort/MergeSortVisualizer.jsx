@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import usePrediction from '../shared/prediction/usePrediction';
+import PredictionPanel from '../shared/prediction/PredictionPanel';
 import { DEFAULT_ARRAY, PRESET_ARRAYS } from './mergeSortLogic';
 import { generateMergeSortSteps } from './mergeSortSteps';
 import MergeArrayBars from './MergeArrayBars';
@@ -44,7 +46,32 @@ export default function MergeSortVisualizer() {
     pushHistory('sort', `Merge sort [${arr.join(', ')}]`);
   };
 
+  const prediction = usePrediction('merge-sort');
+  const nextQuestion = () => {
+    const next = steps[stepIndex + 1];
+    if (!next || stepIndex < 0) return null;
+    if (next.phase !== 'compare' || !next.comparing) return null;
+    const [li, ri] = next.comparing;
+    if (li < 0 || ri < 0) return null;
+    const a = next.arr[li];
+    const b = next.arr[ri];
+    return {
+      prompt: `Merging: left head ${a}, right head ${b}. Which goes into the merged list next?`,
+      options: [{ key: 'left', label: `${a} from the left` }, { key: 'right', label: `${b} from the right` }],
+      answer: a <= b ? 'left' : 'right',
+      explain: a <= b ? `${a} ≤ ${b} (ties take the left, which keeps the sort stable).` : `${b} < ${a}.`,
+    };
+  };
+
   const handleStepForward = () => {
+    if (steps.length > 0 && !isRunning) {
+      prediction.guard(nextQuestion(), stepForward);
+      return;
+    }
+    stepForward();
+  };
+
+  const stepForward = () => {
     const gen = ensureSteps();
     if (steps.length === 0) { setSteps(gen); setStepIndex(0); setMessage(gen[0].message); pushHistory('sort', `Merge sort [${arr.join(', ')}] — stepping`); return; }
     const next = Math.min(stepIndex + 1, steps.length - 1);
@@ -95,6 +122,7 @@ export default function MergeSortVisualizer() {
     <div>
       <p style={{ fontSize: '0.95rem', fontWeight: '600', color: 'var(--accent)', marginBottom: '1rem' }}>Merge Sort — Divide & Conquer</p>
 
+      <PredictionPanel prediction={prediction} />
       <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '1rem', marginBottom: '1rem' }}>
         <MergeSortControls
           onStepForward={handleStepForward} onStepBack={handleStepBack}

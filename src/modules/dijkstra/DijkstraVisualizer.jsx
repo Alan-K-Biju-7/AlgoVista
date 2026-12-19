@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import usePrediction from '../shared/prediction/usePrediction';
+import PredictionPanel from '../shared/prediction/PredictionPanel';
 import { DEFAULT_NODES, DEFAULT_EDGES, buildWeightedAdj, addWeightedEdge } from './dijkstraData';
 import { generateDijkstraSteps } from './dijkstraSteps';
 import { reconstructPath } from './dijkstraLogic';
@@ -60,7 +62,46 @@ export default function DijkstraVisualizer() {
 
   const handleStop = () => { setIsRunning(false); clearTimeout(timerRef.current); };
 
+  const prediction = usePrediction('dijkstra');
+  const nextQuestion = () => {
+    if (!currentStep || stepIndex + 1 >= steps.length) return null;
+    const next = steps[stepIndex + 1];
+    const fmt = (d) => (Number.isFinite(d) ? d : '∞');
+    if (next.phase === 'visit') {
+      const candidates = nodes
+        .map((n) => n.id)
+        .filter((id) => !currentStep.visited.includes(id) && Number.isFinite(currentStep.dist?.[id]));
+      if (candidates.length < 2) return null;
+      return {
+        prompt: 'Which node does Dijkstra settle next?',
+        options: candidates.map((id) => ({ key: id, label: `${id} (dist ${fmt(currentStep.dist[id])})` })),
+        answer: next.current,
+        explain: `It always settles the unvisited node with the smallest known distance: ${next.current}.`,
+      };
+    }
+    if ((next.phase === 'relax' || next.phase === 'no_relax') && next.relaxedEdge) {
+      const { from, to } = next.relaxedEdge;
+      const edge = edges.find((e) => (e.from === from && e.to === to) || (e.from === to && e.to === from));
+      const via = Number(currentStep.dist?.[from]) + Number(edge?.weight);
+      return {
+        prompt: `Relaxing ${from} → ${to}${edge ? ` (weight ${edge.weight})` : ''}. dist[${to}] is ${fmt(currentStep.dist?.[to])}. Does it improve?`,
+        options: [{ key: 'relax', label: 'Yes, update it' }, { key: 'no_relax', label: 'No, keep it' }],
+        answer: next.phase,
+        explain: Number.isFinite(via) ? `${fmt(currentStep.dist?.[from])} + ${edge.weight} = ${via}.` : '',
+      };
+    }
+    return null;
+  };
+
   const handleStepForward = () => {
+    if (steps.length > 0 && !isRunning) {
+      prediction.guard(nextQuestion(), stepForward);
+      return;
+    }
+    stepForward();
+  };
+
+  const stepForward = () => {
     if (steps.length === 0) {
       const generated = generateSteps();
       setSteps(generated);
@@ -137,6 +178,7 @@ export default function DijkstraVisualizer() {
     <div>
       <p style={{ fontSize: '0.95rem', fontWeight: '600', color: 'var(--accent)', marginBottom: '1rem' }}>Dijkstra — Shortest Path</p>
 
+      <PredictionPanel prediction={prediction} />
       <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: '1rem', marginBottom: '1rem' }}>
         <DijkstraControls
           nodes={nodes}

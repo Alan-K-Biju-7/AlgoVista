@@ -56,7 +56,7 @@ test.describe('simulators', () => {
 
   test('Dijkstra accepts zero weights and rejects negative ones', async ({ page }) => {
     const pane = await openModule(page, 'dijkstra');
-    const inputs = pane.locator('input');
+    const inputs = pane.locator('input:not([type="checkbox"])');
     await inputs.nth(0).fill('A');
     await inputs.nth(1).fill('D');
     await inputs.nth(2).fill('-1');

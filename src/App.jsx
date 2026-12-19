@@ -14,6 +14,7 @@ const PracticePage = lazy(() => import('./pages/PracticePage'));
 const DSABeginnersPage = lazy(() => import('./pages/DSABeginnersPage'));
 const ConceptLessonPage = lazy(() => import('./pages/ConceptLessonPage'));
 const CoachPage = lazy(() => import('./pages/CoachPage'));
+const TrainPage = lazy(() => import('./pages/TrainPage'));
 
 const configuredBase = import.meta.env.VITE_ROUTER_BASENAME || import.meta.env.BASE_URL || '/';
 const routerBasename = configuredBase === '/' ? '' : `/${configuredBase.replace(/^\/+|\/+$/g, '')}`;
@@ -51,6 +52,8 @@ function App() {
               <Route path="/about"         element={<AboutPage />} />
               <Route path="/practice" element={<PracticePage />} />
               <Route path="/practice/:problemId" element={<PracticePage />} />
+              <Route path="/train" element={<TrainPage />} />
+              <Route path="/train/:section" element={<TrainPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>

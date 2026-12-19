@@ -195,6 +195,10 @@ function normalizeStoredPractice(entry) {
       0,
       86_400
     ),
+    reviewEase: entry.reviewEase == null
+      ? null
+      : storedInteger(entry.reviewEase, 'practice review ease', 130, 300),
+    reviewIntervalDays: storedInteger(entry.reviewIntervalDays ?? 0, 'practice review interval', 0, 365),
     createdAt: isoDate(entry.createdAt || updatedAt, 'practice createdAt'),
     updatedAt,
   };

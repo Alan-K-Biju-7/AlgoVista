@@ -93,6 +93,7 @@ export default {
     edges: [[[1], 1], [[1, 2], 1], [[1, 2], 2]],
   },
   'copy-list-with-random-pointer': {
+    harness: 'randomList',
     gen(R, n) {
       const size = R.int(0, n);
       return [R.array(size, () => [R.int(-100, 100), R.bool(0.3) ? null : R.int(0, size - 1)])];
@@ -215,7 +216,12 @@ export default {
     perf: false,
   },
   'binary-tree-maximum-path-sum': { gen(R, n) { return [R.binaryTree(R.int(1, n), () => R.int(-20, 20))]; }, edges: [[[-3]], [[-1, -2, -3]]] },
-  'serialize-and-deserialize-binary-tree': { gen(R, n) { return [R.binaryTree(R.int(0, n))]; }, edges: [[[1]], [[1, null, 2]]] },
+  'serialize-and-deserialize-binary-tree': {
+    harness: 'treeCodec',
+    gen(R, n) { return [R.binaryTree(R.int(0, n))]; },
+    edges: [[[1]], [[1, null, 2]], [[-1, null, -2, null, 1000]]],
+    perf: { n: 20000 },
+  },
 
   // --- Tries -----------------------------------------------------------------
   'implement-trie-prefix-tree': {

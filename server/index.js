@@ -684,6 +684,7 @@ async function handleApi(req, res, url, origin, requestId) {
       'status', 'attempts', 'passes', 'hintsUsed', 'hintDepth', 'solutionViewed',
       'bookmarked', 'evidenceLevel', 'lastVerdict', 'reviewCount', 'explanation',
       'confidence', 'lastAttemptAt', 'solvedAt', 'nextReviewAt', 'lastDurationSeconds',
+      'reviewEase', 'reviewIntervalDays',
     ]);
     const recordPatch = Object.fromEntries(
       Object.entries(incoming).filter(([key, value]) => allowedRecordKeys.has(key) && value !== undefined)

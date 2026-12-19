@@ -72,6 +72,7 @@ def solve(nums, k):
     # Length-prefix each string so any character can appear inside it.
     return "".join(f"{len(s)}#{s}" for s in strs)
 
+
 def decode(text):
     result, i = [], 0
     while i < len(text):
@@ -79,10 +80,7 @@ def decode(text):
         length = int(text[i:j])
         result.append(text[j + 1 : j + 1 + length])
         i = j + 1 + length
-    return result
-
-def solve(strs):
-    return decode(encode(strs))`,
+    return result`,
 
   'longest-consecutive-sequence': String.raw`def solve(nums):
     values = set(nums)
@@ -534,33 +532,20 @@ def solve(values, n):
         node = node.next
     return out`,
 
-  'copy-list-with-random-pointer': String.raw`class Node:
-    def __init__(self, val):
-        self.val, self.next, self.random = val, None, None
+  'copy-list-with-random-pointer': String.raw`# class Node: val, next, random  (provided)
 
-def solve(nodes):
-    originals = [Node(val) for val, _ in nodes]
-    for i, (_, random_index) in enumerate(nodes):
-        if i + 1 < len(originals):
-            originals[i].next = originals[i + 1]
-        if random_index is not None:
-            originals[i].random = originals[random_index]
-
+def solve(head):
     copies = {None: None}  # original node -> its copy
-    node = originals[0] if originals else None
+    node = head
     while node:
         copies[node] = Node(node.val)
         node = node.next
-    for original, copy in list(copies.items()):
-        if original:
-            copy.next, copy.random = copies[original.next], copies[original.random]
-
-    index = {id(copies[o]): i for i, o in enumerate(originals)}
-    out, node = [], copies[originals[0]] if originals else None
+    node = head
     while node:
-        out.append([node.val, index[id(node.random)] if node.random else None])
+        copies[node].next = copies[node.next]
+        copies[node].random = copies[node.random]
         node = node.next
-    return out`,
+    return copies[head]`,
 
   'add-two-numbers': String.raw`def solve(l1, l2):
     # Digits are stored least significant first.

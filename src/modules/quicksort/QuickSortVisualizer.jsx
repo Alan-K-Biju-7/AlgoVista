@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import usePrediction from '../shared/prediction/usePrediction';
+import PredictionPanel from '../shared/prediction/PredictionPanel';
 import { DEFAULT_ARRAY, PRESET_ARRAYS } from './quickSortLogic';
 import { generateQuickSortSteps } from './quickSortSteps';
 import QuickArrayBars from './QuickArrayBars';
@@ -47,7 +49,29 @@ export default function QuickSortVisualizer() {
     pushHistory('sort', `Quick sort [${arr.join(', ')}]`);
   };
 
+  const prediction = usePrediction('quick-sort');
+  const nextQuestion = () => {
+    const next = steps[stepIndex + 1];
+    if (!next || stepIndex < 0) return null;
+    if (next.phase !== 'compare') return null;
+    const v = next.arr[next.j];
+    return {
+      prompt: `j = ${next.j}: ${v} against pivot ${next.pivot}. Does ${v} join the "≤ pivot" zone on the left?`,
+      options: [{ key: 'left', label: 'Yes, swap it left' }, { key: 'right', label: 'No, it stays right' }],
+      answer: v <= next.pivot ? 'left' : 'right',
+      explain: v <= next.pivot ? `${v} ≤ ${next.pivot}.` : `${v} > ${next.pivot}.`,
+    };
+  };
+
   const handleStepForward = () => {
+    if (steps.length > 0 && !isRunning) {
+      prediction.guard(nextQuestion(), stepForward);
+      return;
+    }
+    stepForward();
+  };
+
+  const stepForward = () => {
     const gen = ensureSteps();
     if (steps.length === 0) { setSteps(gen); setStepIndex(0); setMessage(gen[0].message); pushHistory('sort', `Quick sort [${arr.join(', ')}] — stepping`); return; }
     const next = Math.min(stepIndex + 1, steps.length - 1);
@@ -115,6 +139,7 @@ export default function QuickSortVisualizer() {
         ))}
       </fieldset>
 
+      <PredictionPanel prediction={prediction} />
       <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '1rem', marginBottom: '1rem' }}>
         <QuickSortControls
           onStepForward={handleStepForward} onStepBack={handleStepBack}

@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import usePrediction from '../shared/prediction/usePrediction';
+import PredictionPanel from '../shared/prediction/PredictionPanel';
 
 const card = {
   background: 'var(--bg-card)',
@@ -105,7 +107,26 @@ function InsertionSortVisualizer() {
     });
   };
 
-  const handleStep = () => { if (isRunning) return; performStep(); };
+  const prediction = usePrediction('insertion-sort');
+  const nextQuestion = () => {
+    if (phase !== 'compare') return null;
+    if (j < 0) {
+      return {
+        prompt: `Nothing is left of the key ${key}. Where does it go?`,
+        options: [{ key: 'front', label: 'Index 0 (the front)' }, { key: 'stay', label: 'It stays where it was' }],
+        answer: 'front',
+        explain: `${key} is smaller than everything sorted so far.`,
+      };
+    }
+    const shift = values[j] > key;
+    return {
+      prompt: `Key ${key} meets ${values[j]} at index ${j}. What happens?`,
+      options: [{ key: 'shift', label: `Shift ${values[j]} right` }, { key: 'insert', label: `Insert ${key} at index ${j + 1}` }],
+      answer: shift ? 'shift' : 'insert',
+      explain: shift ? `${values[j]} > ${key}, so it makes room.` : `${values[j]} ≤ ${key}: the key has found its place.`,
+    };
+  };
+  const handleStep = () => { if (isRunning) return; prediction.guard(nextQuestion(), performStep); };
   const toggleAutoRun = () => { if (phase === 'done') return; setIsRunning((prev) => !prev); };
 
   useEffect(() => {
@@ -132,9 +153,10 @@ function InsertionSortVisualizer() {
 
         <div style={card}>
           <p style={cardLabel}>Controls</p>
+          <PredictionPanel prediction={prediction} />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
             <button onClick={handleRandomize} disabled={isRunning}>Randomize</button>
-            <button onClick={handleStep} disabled={isRunning}>Step</button>
+            <button onClick={handleStep} disabled={isRunning || Boolean(prediction.pending)}>Step</button>
             <button onClick={toggleAutoRun}>{isRunning ? 'Pause' : 'Auto run'}</button>
             <button onClick={handleReset} disabled={isRunning}>Reset</button>
           </div>

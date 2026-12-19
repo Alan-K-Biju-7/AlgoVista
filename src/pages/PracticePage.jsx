@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ALL_PROBLEMS, PHASE_META, getTopicList } from './practice/allProblems';
 import TopicSidebar from './practice/TopicSidebar';
 import ProblemList from './practice/ProblemList';
@@ -55,7 +55,7 @@ function PracticeCommandCenter({
   const resetTimerRef = useRef(null);
   const mastery = getMasterySignal(allProblems, getStatus, getRecord);
   const difficultySummaries = getDifficultySummaries(allProblems, getStatus);
-  const reviewQueue = getReviewQueue(allProblems, getStatus, isBookmarked, 5, isDueForReview);
+  const reviewQueue = getReviewQueue(allProblems, getStatus, isBookmarked, 5, isDueForReview, getRecord);
   const dailyPlan = getDailyTrainingPlan(allProblems, getStatus, isBookmarked, isDueForReview);
 
   const handleExport = () => {
@@ -317,7 +317,12 @@ export default function PracticePage() {
   const initialLocation = findProblemLocation(problemId);
   const [activeTopic, setActiveTopic] = useState(initialLocation?.topicId || 'arrays-hashing');
   const [activeProblem, setActiveProblem] = useState(initialLocation?.problem || null);
+  const [searchParams] = useSearchParams();
   const [practiceMode, setPracticeMode] = useState(() => {
+    // A link such as /practice/two-sum?mode=review (from the review queue)
+    // opens straight into that mode.
+    const requested = searchParams.get('mode');
+    if (['learn', 'focus', 'review'].includes(requested)) return requested;
     if (typeof window === 'undefined') return 'learn';
     const stored = window.localStorage.getItem(PRACTICE_MODE_KEY);
     return ['learn', 'focus', 'review'].includes(stored) ? stored : 'learn';

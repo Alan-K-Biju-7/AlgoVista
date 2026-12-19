@@ -56,6 +56,7 @@ export function runPythonTestsAsync(code, testCases, {
   timeoutMs = 3000,
   compare = 'exact',
   inPlaceArg = null,
+  harness = null,
   collectOutputs = false,
   trace = false,
   maxSteps = 4000,
@@ -137,6 +138,6 @@ export function runPythonTestsAsync(code, testCases, {
     onStatus('loading');
     // Loading Python is not counted against the solution's time limit.
     timer = window.setTimeout(() => stopForTimeout('Python took too long to load. Check your connection and try again.'), LOAD_TIMEOUT_MS);
-    active.postMessage({ protocol: PROTOCOL, requestId, code, testCases, compare, inPlaceArg, collectOutputs, trace, maxSteps });
+    active.postMessage({ protocol: PROTOCOL, requestId, code, testCases, compare, inPlaceArg, harness, collectOutputs, trace, maxSteps });
   });
 }
