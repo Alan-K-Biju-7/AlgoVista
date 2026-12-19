@@ -4,10 +4,6 @@ import TestResults from './TestResults';
 import { runTestsAsync } from './testRunner';
 import { runPythonTestsAsync, warmUpPython } from './pythonRunner';
 import { buildSubmissionCases, judgeOptions, loadJudgeSuite, visibleCases } from './judge/judgeSuite';
-import TracerPanel from './tracer/TracerPanel';
-import { useTracerSteps } from './tracer/useTracerSteps';
-import { TRACER_CONFIGS } from './tracer/configs/index';
-import { validateCodeForTracer } from './tracer/validateCode';
 import TracerErrorBoundary from './tracer/TracerErrorBoundary';
 import StoryModePanel from './StoryModePanel';
 import ProblemVisualLab from './ProblemVisualLab';
@@ -20,6 +16,7 @@ import { createAuthRequiredError, useOptionalAuth } from '../../context/AuthCont
 import AuthRequired from '../../components/AuthRequired';
 
 const CodeEditor = lazy(() => import('./CodeEditor'));
+const TraceWorkbench = lazy(() => import('./trace/TraceWorkbench'));
 
 const PYTHON_SPEED_FACTOR = 25;
 
@@ -126,21 +123,14 @@ function SectionLabel({ children }) {
   );
 }
 
-function LearningRail({ tab, topicColor, hasTracer, solved }) {
-  const steps = hasTracer
-    ? [
-        ['story', 'Story'],
-        ['visual', 'Visual'],
-        ['editor', 'Code'],
-        ['trace', 'Reference'],
-        ['solution', 'Review'],
-      ]
-    : [
-        ['story', 'Story'],
-        ['visual', 'Visual'],
-        ['editor', 'Code'],
-        ['solution', 'Review'],
-      ];
+function LearningRail({ tab, topicColor, solved }) {
+  const steps = [
+    ['story', 'Story'],
+    ['visual', 'Visual'],
+    ['editor', 'Code'],
+    ['trace', 'Trace'],
+    ['solution', 'Review'],
+  ];
 
   return (
     <div className="learning-rail" style={{ borderColor: `${topicColor}34`, '--rail-steps': steps.length }}>
@@ -582,7 +572,6 @@ function EditorWorkspace({
   problem,
   results,
   topicColor,
-  tracerConfig,
   allPass,
   nextProblem,
   onNextProblem,
@@ -789,18 +778,19 @@ function EditorWorkspace({
         </button>
         <button
           type="button"
-          onClick={handleTrace}
-          aria-label={tracerConfig ? 'Trace Execution' : 'Open In-page Visual'}
+          onClick={() => handleTrace()}
+          aria-label="Trace my code step by step"
+          disabled={!currentLanguage.runnable}
           style={{
             padding: '0.55rem 1.05rem',
             borderRadius: '0.45rem',
-            border: `1px solid ${tracerConfig ? `${topicColor}55` : 'var(--border-default)'}`,
-            background: tracerConfig ? `${topicColor}16` : 'transparent',
-            color: tracerConfig ? topicColor : 'var(--text-secondary)',
+            border: `1px solid ${topicColor}55`,
+            background: `${topicColor}16`,
+            color: topicColor,
             fontWeight: 800,
           }}
         >
-          {tracerConfig ? 'Reference Trace' : 'Open Visual'}
+          Trace
         </button>
         <button
           type="button"
@@ -863,7 +853,7 @@ function EditorWorkspace({
               accountScope={accountScope}
             />
           )}
-          {consoleTab === 'result' && (results ? <TestResults results={results} accepted={allPass} onExplainFailure={onExplainFailure} tutorRequiresAuth={tutorRequiresAuth} /> : <div className="console-empty"><span>▷</span><b>Run your code to see diagnostics</b><p>AlgoVista will focus the first failing case and show where your output diverges.</p></div>)}
+          {consoleTab === 'result' && (results ? <TestResults results={results} accepted={allPass} onExplainFailure={onExplainFailure} tutorRequiresAuth={tutorRequiresAuth} onTraceFailure={currentLanguage.runnable ? () => handleTrace() : undefined} /> : <div className="console-empty"><span>▷</span><b>Run your code to see diagnostics</b><p>AlgoVista will focus the first failing case and show where your output diverges.</p></div>)}
         </div>
       </section>
       <CompletionPanel
@@ -909,10 +899,10 @@ export default function ProblemDetail({
   });
   const [results, setResults] = useState(null);
   const [judgeSuite, setJudgeSuite] = useState(null);
+  const [traceRequest, setTraceRequest] = useState({ index: 0, key: 0 });
+  const [failingHiddenCase, setFailingHiddenCase] = useState(null);
   const [pythonSolution, setPythonSolution] = useState('');
   const [tab, setTab] = useState(practiceMode === 'learn' ? 'story' : 'editor');
-  const [traceErrors, setTraceErrors] = useState([]);
-  const [traceWarnings, setTraceWarnings] = useState([]);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(practiceMode !== 'learn');
   const [submissions, setSubmissions] = useState(() => readLocalJson(submissionsKey(problem.id, accountScope), []));
@@ -923,8 +913,8 @@ export default function ProblemDetail({
   const [tutorMode, setTutorMode] = useState('socratic');
   const [tutorStarterQuestion, setTutorStarterQuestion] = useState('');
   const workspaceTabsId = useId();
-  const tracer = useTracerSteps();
-  const tracerConfig = TRACER_CONFIGS[problem.id] || null;
+  const visibleTests = visibleCases(problem, judgeSuite);
+  const traceCases = failingHiddenCase ? [...visibleTests, failingHiddenCase] : visibleTests;
   const bookmarked = isBookmarked ? isBookmarked(problem.id) : false;
 
   const openTutor = (nextMode = 'socratic', starterQuestion = '') => {
@@ -1063,24 +1053,19 @@ export default function ProblemDetail({
     setSubmissions((current) => [entry, ...current].slice(0, 20));
   };
 
-  const handleTrace = () => {
-    if (!tracerConfig) {
-      onAttempted(problem.id, { track: false });
-      setTab('visual');
-      return;
+  // Open the Trace tab and trace one case: the given case, the first failing
+  // case of the last run, or the first visible case.
+  const handleTrace = (caseIndex = null, source = 'yours') => {
+    onAttempted(problem.id, { track: false });
+    const cases = traceCases;
+    let index = Number.isInteger(caseIndex) ? caseIndex : 0;
+    if (!Number.isInteger(caseIndex) && results) {
+      const failedAt = results.findIndex((r) => !r.passed && !r.performance);
+      // A stopped (timed-out) run reports only the case it stopped on.
+      const failed = failedAt >= 0 && Number.isInteger(results[failedAt].caseIndex) ? results[failedAt].caseIndex : failedAt;
+      if (failed >= 0) index = failed < cases.length ? failed : cases.length - 1;
     }
-
-    const { valid, errors, warnings } = validateCodeForTracer(code, tracerConfig);
-    setTraceErrors([]);
-    setTraceWarnings(warnings);
-    if (!valid) {
-      setTraceErrors(errors);
-      setTab('trace');
-      return;
-    }
-
-    onAttempted(problem.id, { durationSeconds: elapsedSeconds, language });
-    tracer.run(code, tracerConfig.defaultInput, tracerConfig);
+    setTraceRequest((r) => ({ index: Math.max(0, Math.min(index, cases.length - 1)), key: r.key + 1, source }));
     setTab('trace');
   };
 
@@ -1137,6 +1122,8 @@ export default function ProblemDetail({
       };
       res = Object.assign([...rest, speedFailure], { runtimeMs: rest.runtimeMs });
     }
+    const firstHiddenFailure = res.findIndex((r) => r.hidden && !r.passed && !r.performance);
+    setFailingHiddenCase(firstHiddenFailure >= 0 ? { ...cases[firstHiddenFailure], label: 'failing hidden test' } : null);
     res.compare = options.compare;
     res.submission = isSubmit;
     res.totals = {
@@ -1185,7 +1172,7 @@ export default function ProblemDetail({
     ['visual', 'Visual'],
     ['editor', 'Editor'],
     ['problem', 'Explanation'],
-    ...(tracerConfig ? [['trace', 'Reference Trace']] : []),
+    ['trace', 'Trace'],
     ['submissions', `Runs${submissions.length ? ` (${submissions.length})` : ''}`],
     ['solution', 'Solution'],
   ];
@@ -1272,7 +1259,6 @@ export default function ProblemDetail({
       <LearningRail
         tab={tab}
         topicColor={topicColor}
-        hasTracer={Boolean(tracerConfig)}
         solved={status === 'solved' || acceptedSubmission}
       />
 
@@ -1343,12 +1329,12 @@ export default function ProblemDetail({
           <StoryModePanel
             problem={problem}
             topicColor={topicColor}
-            hasTracer={Boolean(tracerConfig)}
+            hasTracer
             onStartEditor={() => {
               onAttempted(problem.id, { track: false });
               setTab('editor');
             }}
-            onTrace={handleTrace}
+            onTrace={() => handleTrace(0, 'reference')}
           />
         </div>
       )}
@@ -1380,7 +1366,6 @@ export default function ProblemDetail({
             problem={problem}
             results={results}
             topicColor={topicColor}
-            tracerConfig={tracerConfig}
             allPass={acceptedSubmission}
             nextProblem={nextProblem}
             onNextProblem={onNextProblem}
@@ -1422,78 +1407,21 @@ export default function ProblemDetail({
       )}
 
       {tab === 'trace' && (
-        <div {...workspacePanelProps('trace')} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))', gap: '1.35rem' }}>
-          <div>
-            <SectionLabel>Code for pattern comparison</SectionLabel>
-            <Suspense fallback={<EditorModuleLoading height={360} />}>
-              <CodeEditor
-                value={code}
-                onChange={setCode}
+        <div {...workspacePanelProps('trace')}>
+          <TracerErrorBoundary>
+            <Suspense fallback={<EditorModuleLoading height={240} />}>
+              <TraceWorkbench
+                problem={problem}
+                code={code}
                 language={language}
-                height="360px"
-                minHeight={280}
-                maxHeight={760}
-                storageKey={`algovista:trace-editor:${problem.id}`}
+                cases={traceCases}
+                judgeOptions={judgeOptions(judgeSuite)}
+                initialCaseIndex={traceRequest.index}
+                initialSource={traceRequest.source}
+                autoRunKey={traceRequest.key}
               />
             </Suspense>
-            <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.7rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={handleTrace}
-                style={{
-                  padding: '0.5rem 1rem',
-                  borderRadius: '0.45rem',
-                  border: 'none',
-                  background: topicColor,
-                  color: '#031a14',
-                  fontWeight: 900,
-                }}
-              >
-                Run Reference Trace
-              </button>
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', alignSelf: 'center' }}>
-                Input: {JSON.stringify(tracerConfig?.defaultInput)}
-              </span>
-            </div>
-          </div>
-          <div>
-            <div className="reference-trace-notice"><b>Reference walkthrough</b><span>This visual follows the canonical algorithm events for this pattern. It validates compatible JavaScript, but it is not yet a line-perfect trace of arbitrary learner code.</span></div>
-            {traceErrors.length > 0 && (
-              <div
-                style={{
-                  marginBottom: '0.75rem',
-                  padding: '0.65rem 0.85rem',
-                  borderRadius: '0.45rem',
-                  background: '#ff6b6b12',
-                  border: '1px solid #ff6b6b45',
-                  fontSize: '0.78rem',
-                  color: '#ff9f9f',
-                  lineHeight: 1.6,
-                }}
-              >
-                {traceErrors.join(' / ')}
-              </div>
-            )}
-            {traceWarnings.length > 0 && (
-              <div
-                style={{
-                  marginBottom: '0.75rem',
-                  padding: '0.65rem 0.85rem',
-                  borderRadius: '0.45rem',
-                  background: '#f5a62312',
-                  border: '1px solid #f5a62340',
-                  fontSize: '0.78rem',
-                  color: '#f5a623',
-                  lineHeight: 1.6,
-                }}
-              >
-                {traceWarnings.join(' / ')}
-              </div>
-            )}
-            <TracerErrorBoundary>
-              <TracerPanel tracer={tracer} code={code} topicColor={topicColor} />
-            </TracerErrorBoundary>
-          </div>
+          </TracerErrorBoundary>
         </div>
       )}
 

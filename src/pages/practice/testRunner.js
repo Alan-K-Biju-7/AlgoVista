@@ -64,6 +64,8 @@ export function runTestsAsync(code, testCases, {
   compare = 'exact',
   inPlaceArg = null,
   collectOutputs = false,
+  trace = false,
+  maxSteps = 4000,
 } = {}) {
   const unavailable = () => withRuntime([{
     passed: false,
@@ -144,7 +146,9 @@ export function runTestsAsync(code, testCases, {
       window.clearTimeout(timer);
       worker.terminate();
       const results = Array.isArray(event.data?.results) ? event.data.results : [];
-      resolve(withRuntime(results, startedAt));
+      const finished = withRuntime(results, startedAt);
+      if (event.data?.trace) finished.trace = event.data.trace;
+      resolve(finished);
     };
 
     worker.onerror = (event) => {
@@ -168,6 +172,8 @@ export function runTestsAsync(code, testCases, {
       compare,
       inPlaceArg,
       collectOutputs,
+      trace,
+      maxSteps,
     });
   });
 }

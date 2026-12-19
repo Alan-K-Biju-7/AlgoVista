@@ -59,6 +59,10 @@ A failed case is treated as a learning event. AlgoVista shows:
 - a focused experiment to run next; and
 - an authenticated “Explain this failure” tutor handoff using bounded evidence.
 
+### Step-by-step tracing of your own code
+
+Every practice problem has a **Trace** tab that runs your own JavaScript or Python on any test case and replays it line by line: arrays with pointer arrows, DP tables, hash maps, linked lists and trees are drawn as they change, along with the call stack and the recursion tree. When an answer is wrong, AlgoVista traces a correct solution on the same input and points to the first variable whose value departs from it, the line that wrote it, or the repeated state that makes a loop endless. See [the tracer README](src/pages/practice/trace/README.md).
+
 ### Interactive simulations
 
 Learners can step, play, pause, reset, change speed, and inspect algorithm state in visual labs. The lesson and simulator share vocabulary so the visualization reinforces the same invariant instead of becoming a disconnected animation.

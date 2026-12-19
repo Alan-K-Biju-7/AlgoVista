@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import EmptyState from './EmptyState';
 import { isNeetcode150 } from './neetcode150';
-import { TRACER_CONFIGS } from './tracer/configs';
 import { filterProblems } from './problemFilters';
 
 const difficultyColors = {
@@ -76,7 +75,7 @@ export default function ProblemList({
       filters,
       getStatus,
       isBookmarked,
-      (problemId) => Boolean(TRACER_CONFIGS[problemId])
+      () => true // every problem can be traced step by step
     ),
     [filters, getStatus, isBookmarked, sourceProblems]
   );
@@ -151,16 +150,6 @@ export default function ProblemList({
           <option value="Hard">Hard</option>
         </select>
         <select
-          value={filters.capability}
-          onChange={(event) => updateFilter('capability', event.target.value)}
-          className="mission-select"
-          aria-label="Learning mode filter"
-        >
-          <option value="all">All modes</option>
-          <option value="trace">Reference trace-ready</option>
-          <option value="visual">Visual-only</option>
-        </select>
-        <select
           value={filters.sort}
           onChange={(event) => updateFilter('sort', event.target.value)}
           className="mission-select"
@@ -186,7 +175,6 @@ export default function ProblemList({
         const statusColor =
           status === 'solved' ? '#00d4aa' : status === 'attempted' ? '#f5a623' : 'var(--text-muted)';
         const difficultyColor = difficultyColors[p.difficulty] || 'var(--text-secondary)';
-        const hasStepTrace = Boolean(TRACER_CONFIGS[p.id]);
         const bookmarked = isBookmarked(p.id);
 
         return (
@@ -271,9 +259,7 @@ export default function ProblemList({
 
             <div className="problem-card__footer">
               <Pill color={topic?.color || '#00d4aa'} filled>Story</Pill>
-              <Pill color={hasStepTrace ? '#4a9eff' : '#8b7cf8'} filled>
-                {hasStepTrace ? 'Reference' : 'Visual'}
-              </Pill>
+              <Pill color="#4a9eff" filled>Trace</Pill>
               <span
                 style={{
                   marginLeft: 'auto',

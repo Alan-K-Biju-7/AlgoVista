@@ -116,6 +116,148 @@ const isolationReady = sealedGlobals
   && sealedFunctionGlobal
   && sealedNavigator;
 
+
+// --- Step tracer -----------------------------------------------------------
+// Used only when the page asks for a trace of one test case. The page sends
+// code already instrumented with calls to these hooks (see
+// src/pages/practice/trace/instrumentJs.js). Each step stores the visible
+// variables plus a small "heap" of the objects they reach, keyed by stable
+// ids, so linked lists, trees and shared references keep their identity.
+const nativeMapForEach = Function.call.bind(Map.prototype.forEach);
+const nativeSetForEach = Function.call.bind(Set.prototype.forEach);
+const nativeArrayPush = Function.call.bind(Array.prototype.push);
+const nativeArrayPop = Function.call.bind(Array.prototype.pop);
+const NativeWeakMap = WeakMap;
+const nativeWeakMapGet = Function.call.bind(WeakMap.prototype.get);
+const nativeWeakMapSet = Function.call.bind(WeakMap.prototype.set);
+const nativeNumberIsFinite = Number.isFinite;
+const NativeMap = Map;
+const NativeSet = Set;
+const TRACE_LIMITS = { heapEntries: 400, arrayItems: 120, objectFields: 24, stringChars: 400 };
+
+class TraceLimitReached extends Error {}
+
+function createTracer(maxSteps) {
+  const steps = [];
+  const frames = [];
+  const ids = new NativeWeakMap();
+  let nextId = 1;
+  let active = false;
+
+  const idOf = (object) => {
+    let value = nativeWeakMapGet(ids, object);
+    if (!value) { value = nextId; nextId += 1; nativeWeakMapSet(ids, object, value); }
+    return value;
+  };
+
+  const encode = (value, heap) => {
+    switch (typeof value) {
+      case 'number': return nativeNumberIsFinite(value) ? { v: value } : { n: nativeString(value) };
+      case 'string': return { v: value.length > TRACE_LIMITS.stringChars ? `${nativeStringSlice(value, 0, TRACE_LIMITS.stringChars)}…` : value };
+      case 'boolean': return { v: value };
+      case 'undefined': return { u: 1 };
+      case 'bigint': return { n: `${nativeString(value)}n` };
+      case 'function': return { fn: value.name || 'function' };
+      case 'symbol': return { n: 'Symbol' };
+      default: break;
+    }
+    if (value === null) return { v: null };
+    const key = idOf(value);
+    if (heap.size >= TRACE_LIMITS.heapEntries || nativeHasOwn(heap.entries, key)) return { r: key };
+    const entry = {};
+    heap.entries[key] = entry;
+    heap.size += 1;
+    try {
+      if (nativeArrayIsArray(value)) {
+        entry.k = 'array';
+        entry.len = value.length;
+        entry.items = [];
+        const limit = value.length < TRACE_LIMITS.arrayItems ? value.length : TRACE_LIMITS.arrayItems;
+        for (let i = 0; i < limit; i += 1) nativeArrayPush(entry.items, encode(value[i], heap));
+      } else if (value instanceof NativeMap) {
+        entry.k = 'map';
+        entry.entries = [];
+        nativeMapForEach(value, (v, k) => {
+          if (entry.entries.length < TRACE_LIMITS.arrayItems) nativeArrayPush(entry.entries, [encode(k, heap), encode(v, heap)]);
+        });
+        entry.len = value.size;
+      } else if (value instanceof NativeSet) {
+        entry.k = 'set';
+        entry.items = [];
+        nativeSetForEach(value, (v) => {
+          if (entry.items.length < TRACE_LIMITS.arrayItems) nativeArrayPush(entry.items, encode(v, heap));
+        });
+        entry.len = value.size;
+      } else {
+        entry.k = 'object';
+        const proto = nativeGetPrototypeOf(value);
+        const ctor = proto && nativeHasOwn(proto, 'constructor') ? proto.constructor : null;
+        entry.cls = ctor && ctor !== Object && typeof ctor.name === 'string' ? ctor.name : '';
+        entry.fields = {};
+        const keys = nativeObjectKeys(value);
+        const limit = keys.length < TRACE_LIMITS.objectFields ? keys.length : TRACE_LIMITS.objectFields;
+        for (let i = 0; i < limit; i += 1) {
+          try { entry.fields[keys[i]] = encode(value[keys[i]], heap); } catch { /* getter threw */ }
+        }
+        entry.len = keys.length;
+      }
+    } catch {
+      entry.k = 'opaque';
+    }
+    return { r: key };
+  };
+
+  const snapshot = (get, names) => {
+    const heap = { entries: {}, size: 0 };
+    const vars = {};
+    for (let i = 0; i < names.length; i += 1) {
+      let value;
+      try { value = get(i); } catch { continue; } // not yet initialised
+      if (typeof value === 'function') continue;
+      vars[names[i]] = encode(value, heap);
+    }
+    return { vars, heap: heap.entries };
+  };
+
+  const record = (step) => {
+    if (steps.length >= maxSteps) throw new TraceLimitReached('trace-limit');
+    nativeArrayPush(steps, step);
+  };
+
+  const hooks = {
+    step(line, get, names) {
+      if (!active) return;
+      const frame = frames[frames.length - 1];
+      record({ e: 'line', line, d: frames.length, fn: frame ? frame.name : '', ...snapshot(get, names) });
+    },
+    enter(name, line, get, names) {
+      if (!active) return null;
+      const frame = { name };
+      nativeArrayPush(frames, frame);
+      record({ e: 'call', line, d: frames.length, fn: name, ...snapshot(get, names) });
+      return frame;
+    },
+    ret(line, value) {
+      if (active) {
+        const heap = { entries: {}, size: 0 };
+        const frame = frames[frames.length - 1];
+        record({ e: 'return', line, d: frames.length, fn: frame ? frame.name : '', value: encode(value, heap), heap: heap.entries });
+      }
+      return value;
+    },
+    leave(frame) {
+      if (frame && frames[frames.length - 1] === frame) nativeArrayPop(frames);
+    },
+  };
+
+  return {
+    hooks,
+    steps,
+    start() { active = true; },
+    stop() { active = false; },
+  };
+}
+
 const MAX_FORMATTED_CHARS = 12_000;
 const KNOWN_FUNCTION_NAMES = [
   'solve', 'twoSum', 'containsDuplicate', 'maxProfit', 'maxSubArray',
@@ -179,7 +321,7 @@ function format(value) {
     : text;
 }
 
-function execute(code, testCases, { compareSpec, inPlaceArg, collectOutputs }, onCaseStart = () => {}) {
+function execute(code, testCases, { compareSpec, inPlaceArg, collectOutputs, tracer }, onCaseStart = () => {}) {
   if (!isolationReady) {
     return [{ passed: false, kind: 'runner-unavailable', error: 'The browser could not establish the isolated runner boundary.', input: '', expected: '', got: '' }];
   }
@@ -192,13 +334,22 @@ function execute(code, testCases, { compareSpec, inPlaceArg, collectOutputs }, o
       candidateNames(code),
       (name) => `typeof ${name} !== 'undefined' ? ${name} :`
     ).join('\n  ');
+    const hooks = tracer ? tracer.hooks : null;
     fn = new NativeFunction(
       'fetch',
       'XMLHttpRequest',
       'WebSocket',
       'EventSource',
+      '__avStep',
+      '__avEnter',
+      '__avRet',
+      '__avLeave',
       `"use strict";\n${code}\nreturn ${resolver}\n  null;`
-    )(undefined, undefined, undefined, undefined);
+    )(undefined, undefined, undefined, undefined,
+      hooks ? hooks.step : undefined,
+      hooks ? hooks.enter : undefined,
+      hooks ? hooks.ret : undefined,
+      hooks ? hooks.leave : undefined);
   } catch (error) {
     return [{ passed: false, kind: 'syntax', error: `Syntax error: ${error.message}`, input: '', expected: '', got: '' }];
   }
@@ -215,7 +366,13 @@ function execute(code, testCases, { compareSpec, inPlaceArg, collectOutputs }, o
     const startedAt = nativeNow();
     try {
       const inputCopy = clone(testCase.input);
-      const returned = fn(...inputCopy);
+      if (tracer) tracer.start();
+      let returned;
+      try {
+        returned = fn(...inputCopy);
+      } finally {
+        if (tracer) tracer.stop();
+      }
       // Copy the learner's value into plain data before judging it, so getters,
       // proxies or overridden methods cannot fake a pass.
       // Only problems that modify an argument in place (e.g. rotate a matrix)
@@ -280,6 +437,7 @@ const handleMessage = (event) => {
     compareSpec: request.compare ?? 'exact',
     inPlaceArg: Number.isInteger(request.inPlaceArg) ? request.inPlaceArg : null,
     collectOutputs: request.collectOutputs === true,
+    tracer: request.trace ? createTracer(Math.min(Number(request.maxSteps) || 4000, 20000)) : null,
   };
   const results = execute(nativeString(request.code || ''), testCases, options, (activeCase) => {
     nativePostMessage({
@@ -295,6 +453,7 @@ const handleMessage = (event) => {
     requestId: request.requestId,
     event: 'complete',
     results,
+    ...(options.tracer ? { trace: { steps: options.tracer.steps, truncated: options.tracer.steps.length >= (Number(request.maxSteps) || 4000) } } : {}),
   });
 };
 

@@ -193,6 +193,7 @@ export default function TestResults({
   accepted = false,
   onExplainFailure,
   tutorRequiresAuth = false,
+  onTraceFailure,
 }) {
   const [activeCase, setActiveCase] = useState(0);
   // Show every visible case, but only the first failing hidden case: hidden
@@ -347,6 +348,16 @@ export default function TestResults({
                 <div><span>Expected</span><code className="is-pass">{r.expected || '—'}</code></div>
               </div>
               {!r.passed && <FailureVisual result={r} compare={compare} />}
+              {!r.passed && !r.performance && onTraceFailure && r.kind !== 'runner-unavailable' && r.kind !== 'syntax' && (
+                <button type="button" className="failure-tutor-action failure-trace-action" onClick={onTraceFailure}>
+                  <span aria-hidden="true">⇢</span>
+                  <span>
+                    <b>Trace this case step by step</b>
+                    <small>See your code run and where it first departs from a correct solution</small>
+                  </span>
+                  <i aria-hidden="true">→</i>
+                </button>
+              )}
               {!r.passed && r.kind !== 'runner-unavailable' && onExplainFailure && (
                 <button
                   type="button"

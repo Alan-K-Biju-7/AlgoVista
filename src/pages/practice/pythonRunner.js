@@ -57,6 +57,8 @@ export function runPythonTestsAsync(code, testCases, {
   compare = 'exact',
   inPlaceArg = null,
   collectOutputs = false,
+  trace = false,
+  maxSteps = 4000,
   onStatus = () => {},
 } = {}) {
   if (typeof Worker === 'undefined') {
@@ -83,7 +85,10 @@ export function runPythonTestsAsync(code, testCases, {
       window.clearTimeout(timer);
       active.removeEventListener('message', onMessage);
       active.removeEventListener('error', onError);
-      resolve(withRuntime(results, startedAt));
+      const trace = results.trace;
+      const done = withRuntime(results, startedAt);
+      if (trace) done.trace = trace;
+      resolve(done);
     };
 
     const stopForTimeout = (message) => {
@@ -115,7 +120,11 @@ export function runPythonTestsAsync(code, testCases, {
         activeCase = data;
         return;
       }
-      if (data.event === 'complete') finish(Array.isArray(data.results) ? data.results : []);
+      if (data.event === 'complete') {
+        const results = Array.isArray(data.results) ? data.results : [];
+        if (data.trace) results.trace = data.trace;
+        finish(results);
+      }
     };
 
     const onError = (event) => {
@@ -128,6 +137,6 @@ export function runPythonTestsAsync(code, testCases, {
     onStatus('loading');
     // Loading Python is not counted against the solution's time limit.
     timer = window.setTimeout(() => stopForTimeout('Python took too long to load. Check your connection and try again.'), LOAD_TIMEOUT_MS);
-    active.postMessage({ protocol: PROTOCOL, requestId, code, testCases, compare, inPlaceArg, collectOutputs });
+    active.postMessage({ protocol: PROTOCOL, requestId, code, testCases, compare, inPlaceArg, collectOutputs, trace, maxSteps });
   });
 }

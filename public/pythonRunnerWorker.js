@@ -81,6 +81,116 @@ class _Session:
         except (TypeError, ValueError) as error:
             return _dumps({'ok': False, 'error': str(error), 'ms': elapsed})
 
+    def trace(self, input_json, in_place_arg, max_steps):
+        # Record a step for every line of learner code, plus calls and
+        # returns, in the same format as the JavaScript tracer.
+        args = _loads(input_json)
+        steps, keep = [], []
+        ids = {}
+
+        def ref(value):
+            key = ids.get(id(value))
+            if key is None:
+                key = ids[id(value)] = len(ids) + 1
+                keep.append(value)  # keep alive so ids are never reused
+            return key
+
+        def encode(value, heap):
+            if value is None or isinstance(value, bool):
+                return {'v': value}
+            if isinstance(value, int):
+                return {'v': value} if abs(value) < 2 ** 53 else {'n': str(value)}
+            if isinstance(value, float):
+                return {'v': value} if value == value and value not in (float('inf'), float('-inf')) else {'n': str(value)}
+            if isinstance(value, str):
+                return {'v': value if len(value) <= 400 else value[:400] + '…'}
+            if callable(value) and not hasattr(value, '__dict__') or isinstance(value, type) or type(value).__name__ in ('function', 'method', 'module', 'builtin_function_or_method'):
+                return None
+            key = ref(value)
+            if key in heap or len(heap) >= 400:
+                return {'r': key}
+            entry = heap[key] = {}
+            try:
+                if isinstance(value, (list, tuple)) or type(value).__name__ == 'deque':
+                    entry.update(k='array', len=len(value), cls='' if isinstance(value, list) else type(value).__name__)
+                    entry['items'] = [encode(item, heap) or {'n': '…'} for item in list(value)[:120]]
+                elif isinstance(value, dict):
+                    entry.update(k='map', len=len(value), cls='' if type(value) is dict else type(value).__name__)
+                    entry['entries'] = [[encode(k, heap), encode(v, heap) or {'n': '…'}] for k, v in list(value.items())[:120]]
+                elif isinstance(value, (set, frozenset)):
+                    entry.update(k='set', len=len(value), items=[encode(item, heap) for item in list(value)[:120]])
+                else:
+                    fields = getattr(value, '__dict__', {})
+                    entry.update(k='object', cls=type(value).__name__, len=len(fields))
+                    entry['fields'] = {}
+                    for name, item in list(fields.items())[:24]:
+                        encoded = encode(item, heap)
+                        if encoded is not None:
+                            entry['fields'][name] = encoded
+            except Exception:
+                entry['k'] = 'opaque'
+            return {'r': key}
+
+        def snapshot(frame):
+            heap, variables = {}, {}
+            for name, value in list(frame.f_locals.items()):
+                if name.startswith('__'):
+                    continue
+                encoded = encode(value, heap)
+                if encoded is not None:
+                    variables[name] = encoded
+            return variables, heap
+
+        def depth_of(frame):
+            depth = 0
+            while frame is not None:
+                if frame.f_code.co_filename == '<solution.py>' and frame.f_code.co_name != '<module>':
+                    depth += 1
+                frame = frame.f_back
+            return depth
+
+        class _Limit(Exception):
+            pass
+
+        def tracer(frame, event, arg):
+            code = frame.f_code
+            if code.co_filename != '<solution.py>' or code.co_name.startswith('<'):
+                return None
+            if len(steps) >= max_steps:
+                raise _Limit()
+            name = code.co_name
+            if event == 'call':
+                variables, heap = snapshot(frame)
+                steps.append({'e': 'call', 'line': code.co_firstlineno, 'd': depth_of(frame), 'fn': name, 'vars': variables, 'heap': heap})
+            elif event == 'line':
+                variables, heap = snapshot(frame)
+                steps.append({'e': 'line', 'line': frame.f_lineno, 'd': depth_of(frame), 'fn': name, 'vars': variables, 'heap': heap})
+            elif event == 'return':
+                heap = {}
+                steps.append({'e': 'return', 'line': frame.f_lineno, 'd': depth_of(frame), 'fn': name, 'value': encode(arg, heap) or {'u': 1}, 'heap': heap})
+            return tracer
+
+        outcome = {'ok': True}
+        truncated = False
+        _sys.settrace(tracer)
+        try:
+            returned = self.fn(*args)
+            if returned is None and in_place_arg is not None:
+                returned = args[in_place_arg]
+            outcome['value'] = returned
+        except _Limit:
+            truncated = True
+            outcome = {'ok': False, 'error': f'Trace stopped after {max_steps} steps.'}
+        except BaseException as error:
+            outcome = {'ok': False, 'error': _format_error(error)}
+        finally:
+            _sys.settrace(None)
+        try:
+            outcome_json = _dumps(outcome, default=_to_plain, allow_nan=False)
+        except (TypeError, ValueError) as error:
+            outcome_json = _dumps({'ok': False, 'error': str(error)})
+        return _dumps({'outcome': _loads(outcome_json), 'steps': steps, 'truncated': truncated}, default=str)
+
 def _format_error(error):
     frames = [frame for frame in _traceback.extract_tb(error.__traceback__) if frame.filename == '<solution.py>']
     where = f" (line {frames[-1].lineno})" if frames else ''
@@ -148,6 +258,22 @@ async function handle(request) {
     const [kind, message] = setupError;
     send({ event: 'complete', results: [{ passed: false, kind, error: message, input: '', expected: '', got: '' }] });
     session.destroy();
+    return;
+  }
+
+  if (request.trace && testCases.length) {
+    const testCase = testCases[0];
+    const traced = JSON.parse(session.trace(JSON.stringify(testCase.input), inPlaceArg, Math.min(Number(request.maxSteps) || 4000, 20000)));
+    session.destroy();
+    const outcome = traced.outcome;
+    const base = { input: format(testCase.input), expected: format(testCase.expected), hidden: false, performance: false };
+    const result = outcome.ok
+      ? (() => {
+        const correct = judge.compare(outcome.value, testCase.expected, compareSpec, testCase.input);
+        return { ...base, passed: correct, kind: correct ? 'accepted' : 'wrong-answer', got: format(outcome.value), actualValue: bounded(outcome.value), expectedValue: bounded(testCase.expected), error: null };
+      })()
+      : { ...base, passed: false, kind: 'runtime', got: '', error: outcome.error };
+    send({ event: 'complete', results: [result], trace: { steps: traced.steps, truncated: traced.truncated } });
     return;
   }
 

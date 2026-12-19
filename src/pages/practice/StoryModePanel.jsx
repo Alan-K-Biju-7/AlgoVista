@@ -138,7 +138,7 @@ export default function StoryModePanel({
               Start Coding
             </button>
             <button type="button" onClick={onTrace}>
-              {hasTracer ? 'Watch Reference Trace' : 'Open Visual'}
+              {hasTracer ? 'Watch the solution run' : 'Open Visual'}
             </button>
           </div>
         </section>

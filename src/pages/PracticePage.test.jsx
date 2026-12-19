@@ -111,7 +111,7 @@ describe('PracticePage learning workflow', () => {
     });
   });
 
-  test('shows trace validation errors inline instead of interrupting with alerts', async () => {
+  test('the Trace button opens the step-by-step trace inline, without alerts', async () => {
     renderPracticePage();
 
     userEvent.click(screen.getByRole('heading', { level: 3, name: 'Two Sum' }).closest('article'));
@@ -119,9 +119,10 @@ describe('PracticePage learning workflow', () => {
 
     userEvent.click(screen.getByRole('tab', { name: 'Editor' }));
     userEvent.clear(await screen.findByLabelText(/javascript code editor/i));
-    userEvent.click(screen.getByRole('button', { name: 'Trace Execution' }));
+    userEvent.click(screen.getByRole('button', { name: 'Trace my code step by step' }));
 
-    expect(await screen.findByText(/Code is empty/i)).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Step-by-step trace' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Trace', selected: true })).toBeInTheDocument();
     expect(window.alert).not.toHaveBeenCalled();
   });
 
